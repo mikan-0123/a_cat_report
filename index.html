@@ -300,7 +300,12 @@
     <span id="userNameDisplay" class="reporter-name">取得中...</span>
   </div>
 
-  <!-- 餌やり日時カード -->
+  <!-- 動的エリアフォームのコンテナ -->
+  <div id="dynamicAreasContainer">
+    <div class="loading">⏳ エリア・猫マスタを読み込み中...</div>
+  </div>
+
+  <!-- 餌やり日時カード（備考の直上） -->
   <div class="card">
     <h2>🕒 餌やり日時</h2>
     <div class="form-group">
@@ -311,11 +316,6 @@
       </div>
       <div id="feedingTimeHint" class="time-hint"></div>
     </div>
-  </div>
-
-  <!-- 動的エリアフォームのコンテナ -->
-  <div id="dynamicAreasContainer">
-    <div class="loading">⏳ エリア・猫マスタを読み込み中...</div>
   </div>
 
   <!-- 備考 -->
@@ -344,11 +344,11 @@
   <div id="editModal" class="modal">
     <div class="edit-modal-content">
       <div class="edit-modal-header">✏️ 報告の編集</div>
+      <div id="editDynamicAreasContainer"></div>
       <div class="form-group">
         <label class="field-label">🕒 餌やり日時</label>
         <input type="datetime-local" id="editFeedingDateTime">
       </div>
-      <div id="editDynamicAreasContainer"></div>
       <div class="form-group">
         <label class="field-label">📝 備考</label>
         <textarea id="editNote" placeholder="特記事項"></textarea>
@@ -822,11 +822,6 @@
       currentEditSession = session;
       editKittenCounts = {};
 
-      const editDateInput = document.getElementById('editFeedingDateTime');
-      editDateInput.value = session.feedingIsoDate
-        ? toLocalDatetimeInputValue(new Date(session.feedingIsoDate))
-        : '';
-
       const container = document.getElementById('editDynamicAreasContainer');
       container.innerHTML = areasMaster.map(area => {
         const existing = session.areas.find(a => a.areaId === area.id) || {
@@ -872,6 +867,11 @@
           </div>
         `;
       }).join('');
+
+      const editDateInput = document.getElementById('editFeedingDateTime');
+      editDateInput.value = session.feedingIsoDate
+        ? toLocalDatetimeInputValue(new Date(session.feedingIsoDate))
+        : '';
 
       document.getElementById('editNote').value = session.note || '';
       document.getElementById('editModal').style.display = 'flex';
