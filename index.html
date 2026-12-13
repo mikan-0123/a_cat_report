@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🐾 餌やり報告・履歴</title>
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <style>
+    :root {
+      --primary: #0288D1;
+      --line-green: #00B900;
+      --bg: #f4f6f8;
+      --card-bg: #ffffff;
+      --text: #333333;
+      --danger: #e53935;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 16px;
+      background-color: var(--bg);
+      color: var(--text);
+      box-sizing: border-box;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    }
+
+    .reporter-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #e8f5e9;
+      border: 1px solid #c8e6c9;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+
+    .reporter-label { font-size: 0.9rem; font-weight: bold; color: #2e7d32; }
+    .reporter-name { font-size: 1.05rem; font-weight: bold; color: #1b5e20; }
+
+    h2 {
+      font-size: 1.05rem;
+      margin: 0 0 12px 0;
+      color: #111;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-bottom: 2px solid var(--line-green);
+      padding-bottom: 6px;
+    }
+
+    .section-divider { margin: 32px 0 16px 0; text-align: center; position: relative; }
+    .section-divider::before {
+      content: "";
+      position: absolute;
+      top: 50%; left: 0; right: 0;
+      border-top: 1px dashed #bbb;
+      z-index: 1;
+    }
+    .section-divider span {
+      background: var(--bg);
+      padding: 0 12px;
+      position: relative;
+      z-index: 2;
+      font-size: 0.9rem;
+      font-weight: bold;
+      color: #666;
+    }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group:last-child { margin-bottom: 0; }
+
+    label.field-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: #555;
+      margin-bottom: 6px;
+    }
+
+    .select-box, textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fafafa;
+    }
+
+    textarea { resize: vertical; min-height: 70px; }
+
+    .file-input-wrapper { position: relative; display: flex; flex-direction: column; gap: 8px; }
+    .file-btn {
+      display: inline-block;
+      text-align: center;
+      background: #eef2f5;
+      border: 1px dashed #90a4ae;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #37474f;
+      cursor: pointer;
+    }
+
+    input[type="file"] { display: none; }
+
+    .preview-img {
+      max-width: 100%;
+      max-height: 200px;
+      object-fit: contain;
+      border-radius: 8px;
+      display: none;
+      margin-top: 6px;
+      background: #222;
+    }
+
+    .preview-hint { font-size: 0.75rem; color: #777; margin-top: 2px; }
+
+    .btn-group { display: flex; gap: 8px; }
+    .btn-num {
+      flex: 1;
+      padding: 10px 0;
+      border: 1px solid #ddd;
+      background: #fff;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: bold;
+      color: #555;
+      cursor: pointer;
+    }
+    .btn-num.active { background: var(--line-green); color: #fff; border-color: var(--line-green); }
+
+    .cat-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+    .cat-item:last-child { border-bottom: none; }
+    .cat-name { font-size: 0.95rem; font-weight: 500; }
+    .cat-id-tag { font-size: 0.75rem; color: #888; margin-right: 6px; }
+
+    .switch { position: relative; display: inline-block; width: 48px; height: 26px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #ccc; transition: .25s; border-radius: 26px;
+    }
+    .slider:before {
+      position: absolute; content: "";
+      height: 18px; width: 18px; left: 4px; bottom: 4px;
+      background-color: white; transition: .25s; border-radius: 50%;
+    }
+    input:checked+.slider { background-color: var(--line-green); }
+    input:checked+.slider:before { transform: translateX(22px); }
+
+    .submit-btn {
+      width: 100%;
+      padding: 14px;
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(2, 136, 209, 0.3);
+      margin-top: 8px;
+      margin-bottom: 12px;
+    }
+    .submit-btn:disabled { background-color: #aaa; box-shadow: none; cursor: not-allowed; }
+
+    .loading { text-align: center; padding: 30px 16px; color: #666; font-size: 0.9rem; }
+
+    .log-card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+    }
+
+    .log-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+    .log-header-left, .log-header-right { display: flex; align-items: center; gap: 6px; }
+    .log-date { font-weight: bold; font-size: 0.95rem; color: #111; }
+    .log-user {
+      font-size: 0.8rem;
+      background: #e8f5e9;
+      color: #2e7d32;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-weight: 500;
+    }
+
+    .delete-btn {
+      background: #ffebee; color: var(--danger);
+      border: 1px solid #ffcdd2; border-radius: 6px;
+      padding: 3px 8px; font-size: 0.75rem; font-weight: bold; cursor: pointer;
+    }
+    .edit-btn {
+      background: #e3f2fd; color: #1976d2;
+      border: 1px solid #bbdefb; border-radius: 6px;
+      padding: 3px 8px; font-size: 0.75rem; font-weight: bold; cursor: pointer;
+    }
+
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .photo-box { text-align: center; }
+    .photo-label { font-size: 0.75rem; color: #666; margin-bottom: 4px; font-weight: bold; }
+    .photo-img {
+      width: 100%; height: 120px; object-fit: cover;
+      border-radius: 8px; background-color: #eee; cursor: pointer;
+    }
+
+    .cats-badge-container { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .cat-badge {
+      font-size: 0.75rem; background: #fff3e0; color: #e65100;
+      padding: 3px 8px; border-radius: 6px; border: 1px solid #ffe082;
+    }
+
+    .detail-row { font-size: 0.85rem; color: #555; margin-top: 4px; line-height: 1.4; }
+    .note-box {
+      margin-top: 8px; padding: 8px 10px; background: #fdfefe;
+      border-left: 3px solid var(--primary); font-size: 0.85rem;
+      color: #444; white-space: pre-wrap; border-radius: 0 6px 6px 0;
+    }
+
+    .modal {
+      display: none; position: fixed; z-index: 9999;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background-color: rgba(0, 0, 0, 0.85);
+      justify-content: center; align-items: center;
+    }
+    .modal img { max-width: 90%; max-height: 85%; border-radius: 8px; }
+
+    .edit-modal-content {
+      background: var(--card-bg);
+      width: 90%; max-width: 420px; max-height: 85vh;
+      overflow-y: auto; border-radius: 12px; padding: 20px;
+    }
+    .edit-modal-header {
+      font-size: 1.1rem; font-weight: bold; margin-bottom: 16px;
+      border-bottom: 2px solid var(--primary); padding-bottom: 8px;
+    }
+    .edit-area-section {
+      border: 1px solid #e0e0e0; border-radius: 8px;
+      padding: 12px; margin-bottom: 14px; background: #fafafa;
+    }
+    .edit-area-title { font-weight: bold; font-size: 0.95rem; margin-bottom: 10px; color: var(--primary); }
+  </style>
+</head>
+
+<body>
+
+  <div class="reporter-box">
+    <span class="reporter-label">👤 報告者（LINE名）</span>
+    <span id="userNameDisplay" class="reporter-name">取得中...</span>
+  </div>
+
+  <!-- 動的エリアフォームのコンテナ -->
+  <div id="dynamicAreasContainer">
+    <div class="loading">⏳ エリア・猫マスタを読み込み中...</div>
+  </div>
+
+  <!-- 備考 -->
+  <div class="card">
+    <h2>📝 備考</h2>
+    <div class="form-group">
+      <textarea id="noteTextInput" placeholder="特記事項（体調不良、怪我、残餌など）があれば自由に入力してください"></textarea>
+    </div>
+  </div>
+
+  <button class="submit-btn" id="submitBtn" onclick="submitData()" disabled>📝 この内容でNotionに登録</button>
+
+  <div class="section-divider">
+    <span>📋 直近の活動記録・写真一覧</span>
+  </div>
+
+  <div id="loading" class="loading">⏳ 履歴データを取得中...</div>
+  <div id="logContainer"></div>
+
+  <!-- 画像拡大モーダル -->
+  <div id="imageModal" class="modal" onclick="closeModal()">
+    <img id="modalImg" src="" alt="拡大写真">
+  </div>
+
+  <!-- 動的編集モーダル -->
+  <div id="editModal" class="modal">
+    <div class="edit-modal-content">
+      <div class="edit-modal-header">✏️ 報告の編集</div>
+      <div id="editDynamicAreasContainer"></div>
+      <div class="form-group">
+        <label class="field-label">📝 備考</label>
+        <textarea id="editNote" placeholder="特記事項"></textarea>
+      </div>
+      <div style="display: flex; gap: 10px; margin-top: 20px;">
+        <button class="submit-btn" style="background-color: #757575;" onclick="closeEditModal()">キャンセル</button>
+        <button class="submit-btn" id="editSubmitBtn" onclick="submitEdit()">💾 保存</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwAmYURxKARW88gAM4-DessMoCfxVZlCwhyexanW-gPfC4DphQVOl7VlLHLJfPqX58rRg/exec";
+    const LIFF_ID = "2013161065-dPTyrtkE";
+
+    let areasMaster = [];
+    let catsMaster = [];
+    let currentLogsCache = [];
+    let currentUserName = '担当者';
+
+    let areaPhotosBase64 = {};
+    let areaKittenCounts = {};
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      await initLiff();
+      await loadAppData();
+    });
+
+    async function initLiff() {
+      const displayEl = document.getElementById('userNameDisplay');
+      try {
+        await liff.init({ liffId: LIFF_ID });
+        if (!liff.isLoggedIn()) {
+          liff.login();
+          return;
+        }
+        const profile = await liff.getProfile();
+        if (profile && profile.displayName) {
+          currentUserName = profile.displayName;
+          displayEl.innerText = currentUserName;
+        }
+      } catch (err) {
+        console.error('LIFF Error:', err);
+        displayEl.innerText = '担当者';
+      }
+    }
+
+    function getFoodOptionsHtml(selectedVal = 0) {
+      let html = `<option value="0" ${selectedVal == 0 ? 'selected' : ''}>0g（未入力）</option>`;
+      for (let i = 10; i <= 300; i += 10) {
+        html += `<option value="${i}" ${selectedVal == i ? 'selected' : ''}>${i}g</option>`;
+      }
+      return html;
+    }
+
+    async function loadAppData() {
+      const loading = document.getElementById('loading');
+      loading.style.display = 'block';
+
+      try {
+        const res = await fetch(`${GAS_API_URL}?t=${Date.now()}`);
+        const data = await res.json();
+
+        if (data.success) {
+          areasMaster = data.areas || [];
+          catsMaster = data.cats || [];
+          currentLogsCache = data.logs || [];
+
+          renderAreaForms();
+          renderLogs(currentLogsCache);
+          document.getElementById('submitBtn').disabled = false;
+        } else {
+          loading.innerHTML = '❌ データ読み込み失敗: ' + (data.error || '不明なエラー');
+        }
+      } catch (err) {
+        loading.innerHTML = '❌ 通信エラー: ' + err.message;
+      }
+    }
+
+    // ==================== エリアと猫のフォーム動的生成 ====================
+    function renderAreaForms() {
+      const container = document.getElementById('dynamicAreasContainer');
+      if (areasMaster.length === 0) {
+        container.innerHTML = '<div class="card">有効なエリアが登録されていません</div>';
+        return;
+      }
+
+      container.innerHTML = areasMaster.map(area => {
+        areaKittenCounts[area.id] = 0;
+        const areaCats = catsMaster.filter(c => c.areaId === area.id);
+
+        const kittenHtml = area.hasKittenCounter ? `
+          <div class="form-group">
+            <label class="field-label">🐱 ${escapeHtml(area.name)}の子猫（匹数）</label>
+            <div class="btn-group" id="kittenGroup_${area.id}">
+              ${[0, 1, 2, 3, 4].map(n => `
+                <button type="button" class="btn-num ${n === 0 ? 'active' : ''}" onclick="selectKitten('${area.id}', ${n})">${n}匹</button>
+              `).join('')}
+            </div>
+          </div>
+        ` : '';
+
+        const catsHtml = areaCats.length > 0 ? areaCats.map(cat => `
+          <div class="cat-item">
+            <span class="cat-name"><span class="cat-id-tag">#${cat.code}</span>${escapeHtml(cat.name)}</span>
+            <label class="switch">
+              <input type="checkbox" id="cat_${cat.id}" data-area="${area.id}">
+              <span class="slider"></span>
+            </label>
+          </div>
+        `).join('') : '<div style="font-size:0.85rem; color:#888;">登録されている猫がいません</div>';
+
+        return `
+          <div class="card">
+            <h2>📍 ${escapeHtml(area.name)}エリア</h2>
+            <div class="form-group">
+              <label class="field-label">📷 ${escapeHtml(area.name)}の写真（最大6枚・自動結合）</label>
+              <div class="file-input-wrapper">
+                <label class="file-btn" for="photoInput_${area.id}">📷 写真を選択 / 撮影（最大6枚）</label>
+                <input type="file" id="photoInput_${area.id}" accept="image/*" multiple onchange="handleProcessImages(this, '${area.id}')">
+                <img id="preview_${area.id}" class="preview-img" alt="結合写真プレビュー">
+                <span id="hint_${area.id}" class="preview-hint" style="display:none;"></span>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="food_${area.id}">🍚 エサの量</label>
+              <select id="food_${area.id}" class="select-box">${getFoodOptionsHtml(0)}</select>
+            </div>
+            ${kittenHtml}
+            <div class="form-group">
+              <label class="field-label">🐈 確認できた猫</label>
+              ${catsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function selectKitten(areaId, num) {
+      areaKittenCounts[areaId] = num;
+      document.querySelectorAll(`#kittenGroup_${areaId} .btn-num`).forEach((btn, idx) => {
+        btn.classList.toggle('active', idx === num);
+      });
+    }
+
+    // ==================== 履歴レンダリング ====================
+    function renderLogs(logs) {
+      const container = document.getElementById('logContainer');
+      const loading = document.getElementById('loading');
+      loading.style.display = 'none';
+      container.innerHTML = '';
+
+      if (!logs || logs.length === 0) {
+        container.innerHTML = '<div style="text-align:center; padding: 20px; color:#888;">履歴がまだありません</div>';
+        return;
+      }
+
+      container.innerHTML = logs.map(session => {
+        const photos = session.areas.filter(a => a.photo);
+        const photoHtml = photos.length > 0 ? `
+          <div class="photo-grid">
+            ${photos.map(a => `
+              <div class="photo-box">
+                <div class="photo-label">📍 ${escapeHtml(a.areaName)}</div>
+                <img class="photo-img" src="${a.photo}" loading="lazy" onclick="openModal('${a.photo}')" alt="${escapeHtml(a.areaName)}">
+              </div>
+            `).join('')}
+          </div>
+        ` : '';
+
+        let badges = [];
+        session.areas.forEach(a => {
+          (a.catNames || []).forEach(name => {
+            badges.push(`<span class="cat-badge">🐱 ${escapeHtml(name)}</span>`);
+          });
+          if (a.kittenCount > 0) {
+            badges.push(`<span class="cat-badge" style="background:#e3f2fd; color:#1565c0; border-color:#bbdefb;">🐾 ${escapeHtml(a.areaName)}子猫: ${a.kittenCount}匹</span>`);
+          }
+        });
+
+        const foodSummary = session.areas.map(a => `${escapeHtml(a.areaName)} ${a.food}g`).join(' / ');
+        const noteHtml = session.note ? `<div class="note-box">💬 <strong>備考:</strong> ${escapeHtml(session.note)}</div>` : '';
+
+        const isOwner = currentUserName !== '担当者' && session.user === currentUserName;
+        const actionBtnsHtml = isOwner ? `
+          <button class="edit-btn" onclick="openEditModal('${session.sessionId}')">✏️ 編集</button>
+          <button class="delete-btn" onclick="confirmDelete('${session.sessionId}')">🗑️ 削除</button>
+        ` : '';
+
+        return `
+          <div class="log-card" id="card-${session.sessionId}">
+            <div class="log-header">
+              <div class="log-header-left">
+                <span class="log-date">${session.date}</span>
+                <span class="log-user">👤 ${escapeHtml(session.user)}</span>
+              </div>
+              <div class="log-header-right">${actionBtnsHtml}</div>
+            </div>
+            ${photoHtml}
+            <div class="cats-badge-container">
+              ${badges.length > 0 ? badges.join('') : '<span style="font-size:0.75rem; color:#999;">確認猫なし</span>'}
+            </div>
+            <div class="detail-row">🍚 <strong>エサ量:</strong> ${foodSummary}</div>
+            ${noteHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== 新規送信処理 ====================
+    async function submitData() {
+      const submitBtn = document.getElementById('submitBtn');
+      submitBtn.disabled = true;
+      submitBtn.innerText = '登録中...（送信中）';
+
+      const noteText = document.getElementById('noteTextInput').value.trim();
+      const confirmedNames = [];
+
+      const areasData = areasMaster.map(area => {
+        const areaCats = catsMaster.filter(c => c.areaId === area.id);
+        const checkedCatIds = [];
+
+        areaCats.forEach(cat => {
+          const el = document.getElementById(`cat_${cat.id}`);
+          if (el && el.checked) {
+            checkedCatIds.push(cat.id);
+            confirmedNames.push(cat.name);
+          }
+        });
+
+        return {
+          areaId: area.id,
+          areaName: area.name,
+          photoBase64: areaPhotosBase64[area.id] || null,
+          foodAmount: Number(document.getElementById(`food_${area.id}`).value) || 0,
+          kittenCount: areaKittenCounts[area.id] || 0,
+          catIds: checkedCatIds
+        };
+      });
+
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            userName: currentUserName,
+            formData: { areasData, noteText }
+          })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          if (liff.isInClient()) {
+            submitBtn.innerText = 'チャットへ送信中...';
+            const catStr = confirmedNames.length > 0 ? confirmedNames.join('、') : 'なし';
+            const areaLines = areasData.map(a => {
+              const kittenStr = a.kittenCount > 0 ? ` (子猫: ${a.kittenCount}匹)` : '';
+              return `📍 ${a.areaName}: ${a.foodAmount}g${kittenStr}`;
+            });
+
+            const fullMessageText = [
+              `🐾 【餌やり報告】`,
+              `👤 担当: ${currentUserName}`,
+              `--------------------`,
+              ...areaLines,
+              `🐈 確認: ${catStr}`,
+              noteText ? `📝 備考: ${noteText}` : null
+            ].filter(Boolean).join('\n');
+
+            const messagesToSend = [{ type: 'text', text: fullMessageText }];
+            (data.linePhotos || []).forEach(p => {
+              messagesToSend.push({
+                type: 'image',
+                originalContentUrl: p.url,
+                previewImageUrl: p.url
+              });
+            });
+
+            await liff.sendMessages(messagesToSend);
+            alert('🐾 報告と写真をチャットに送信しました！');
+            liff.closeWindow();
+          } else {
+            alert('🐾 Notionに保存しました！');
+            resetForm();
+            await loadAppData();
+            submitBtn.disabled = false;
+            submitBtn.innerText = '📝 この内容でNotionに登録';
+          }
+        } else {
+          alert('❌ 保存失敗:\n' + data.error);
+          submitBtn.disabled = false;
+          submitBtn.innerText = '📝 この内容でNotionに登録';
+        }
+      } catch (err) {
+        alert('❌ 通信エラー: ' + err.message);
+        submitBtn.disabled = false;
+        submitBtn.innerText = '📝 この内容でNotionに登録';
+      }
+    }
+
+    function resetForm() {
+      document.getElementById('noteTextInput').value = '';
+      areaPhotosBase64 = {};
+      renderAreaForms();
+    }
+
+    // ==================== 削除処理 ====================
+    async function confirmDelete(sessionId) {
+      const session = currentLogsCache.find(s => s.sessionId === sessionId);
+      if (!session) return;
+
+      if (!confirm('本当にこの報告を消去しますか？\n（Notionのデータベースからも消去されます）')) return;
+
+      const cardEl = document.getElementById(`card-${sessionId}`);
+      if (cardEl) { cardEl.style.opacity = '0.5'; cardEl.style.pointerEvents = 'none'; }
+
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'delete', pageIds: session.pageIds })
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert('🗑️ 報告を消去しました。');
+          await loadAppData();
+        } else {
+          alert('❌ 消去失敗: ' + data.error);
+          if (cardEl) { cardEl.style.opacity = '1'; cardEl.style.pointerEvents = 'auto'; }
+        }
+      } catch (err) {
+        alert('❌ 通信エラー: ' + err.message);
+        if (cardEl) { cardEl.style.opacity = '1'; cardEl.style.pointerEvents = 'auto'; }
+      }
+    }
+
+    // ==================== 編集モーダル処理 ====================
+    let currentEditSession = null;
+    let editKittenCounts = {};
+
+    function openEditModal(sessionId) {
+      const session = currentLogsCache.find(s => s.sessionId === sessionId);
+      if (!session) return;
+      currentEditSession = session;
+      editKittenCounts = {};
+
+      const container = document.getElementById('editDynamicAreasContainer');
+      container.innerHTML = areasMaster.map(area => {
+        const existing = session.areas.find(a => a.areaId === area.id) || {
+          pageId: null, food: 0, kittenCount: 0, catIds: []
+        };
+        editKittenCounts[area.id] = existing.kittenCount || 0;
+        const areaCats = catsMaster.filter(c => c.areaId === area.id);
+
+        const kittenHtml = area.hasKittenCounter ? `
+          <div class="form-group">
+            <label class="field-label">子猫（匹数）</label>
+            <div class="btn-group" id="editKittenGroup_${area.id}">
+              ${[0, 1, 2, 3, 4].map(n => `
+                <button type="button" class="btn-num ${n === editKittenCounts[area.id] ? 'active' : ''}"
+                  onclick="selectEditKitten('${area.id}', ${n})">${n}匹</button>
+              `).join('')}
+            </div>
+          </div>
+        ` : '';
+
+        const catsHtml = areaCats.map(cat => `
+          <div class="cat-item">
+            <span class="cat-name">${escapeHtml(cat.name)}</span>
+            <label class="switch">
+              <input type="checkbox" id="edit_cat_${cat.id}" ${existing.catIds.includes(cat.id) ? 'checked' : ''}>
+              <span class="slider"></span>
+            </label>
+          </div>
+        `).join('');
+
+        return `
+          <div class="edit-area-section" data-area-id="${area.id}" data-page-id="${existing.pageId || ''}">
+            <div class="edit-area-title">📍 ${escapeHtml(area.name)}</div>
+            <div class="form-group">
+              <label class="field-label">エサの量</label>
+              <select id="edit_food_${area.id}" class="select-box">${getFoodOptionsHtml(existing.food)}</select>
+            </div>
+            ${kittenHtml}
+            <div class="form-group">
+              <label class="field-label">確認できた猫</label>
+              ${catsHtml || '<div style="font-size:0.8rem; color:#888;">猫登録なし</div>'}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('editNote').value = session.note || '';
+      document.getElementById('editModal').style.display = 'flex';
+    }
+
+    function selectEditKitten(areaId, num) {
+      editKittenCounts[areaId] = num;
+      document.querySelectorAll(`#editKittenGroup_${areaId} .btn-num`).forEach((btn, idx) => {
+        btn.classList.toggle('active', idx === num);
+      });
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').style.display = 'none';
+      currentEditSession = null;
+    }
+
+    async function submitEdit() {
+      if (!currentEditSession) return;
+      const btn = document.getElementById('editSubmitBtn');
+      btn.disabled = true;
+      btn.innerText = '更新中...';
+
+      const areasData = areasMaster.map(area => {
+        const sectionEl = document.querySelector(`.edit-area-section[data-area-id="${area.id}"]`);
+        const pageId = sectionEl?.dataset.pageId || null;
+        const areaCats = catsMaster.filter(c => c.areaId === area.id);
+        const catIds = areaCats.filter(c => document.getElementById(`edit_cat_${c.id}`)?.checked).map(c => c.id);
+
+        return {
+          pageId: pageId || null,
+          areaId: area.id,
+          areaName: area.name,
+          foodAmount: Number(document.getElementById(`edit_food_${area.id}`).value) || 0,
+          kittenCount: editKittenCounts[area.id] || 0,
+          catIds: catIds
+        };
+      });
+
+      try {
+        const res = await fetch(GAS_API_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'edit',
+            userName: currentEditSession.user,
+            sessionId: currentEditSession.sessionId,
+            isoDate: currentEditSession.isoDate,
+            areasData: areasData,
+            noteText: document.getElementById('editNote').value.trim()
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert('✏️ 編集を保存しました。');
+          closeEditModal();
+          await loadAppData();
+        } else {
+          alert('❌ 編集失敗: ' + data.error);
+        }
+      } catch (err) {
+        alert('❌ 通信エラー: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = '💾 保存';
+      }
+    }
+
+    // ==================== 画像結合・ユーティリティ ====================
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[m]));
+    }
+
+    function openModal(src) {
+      document.getElementById('modalImg').src = src;
+      document.getElementById('imageModal').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('imageModal').style.display = 'none';
+    }
+
+    async function handleProcessImages(input, areaId) {
+      const files = Array.from(input.files).slice(0, 6);
+      if (!files.length) return;
+
+      const previewEl = document.getElementById(`preview_${areaId}`);
+      const hintEl = document.getElementById(`hint_${areaId}`);
+
+      hintEl.style.display = 'block';
+      hintEl.innerText = `⏳ 写真（${files.length}枚）を結合・最適化中...`;
+
+      try {
+        const loadedImages = await Promise.all(files.map(file => new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = e => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = reject;
+            img.src = e.target.result;
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        })));
+
+        const combinedBase64 = createCollage(loadedImages);
+        areaPhotosBase64[areaId] = combinedBase64;
+        previewEl.src = combinedBase64;
+        previewEl.style.display = 'block';
+        hintEl.innerText = `✅ ${files.length}枚の写真を1枚にレイアウトしました`;
+      } catch (err) {
+        console.error('画像結合エラー:', err);
+        hintEl.innerText = '❌ 画像の処理に失敗しました';
+      }
+    }
+
+    function createCollage(images) {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const count = images.length;
+      const targetSize = 1080;
+
+      function drawCover(img, x, y, w, h) {
+        const imgRatio = img.width / img.height;
+        const targetRatio = w / h;
+        let sx, sy, sw, sh;
+        if (imgRatio > targetRatio) {
+          sh = img.height; sw = sh * targetRatio; sy = 0; sx = (img.width - sw) / 2;
+        } else {
+          sw = img.width; sh = sw / targetRatio; sx = 0; sy = (img.height - sh) / 2;
+        }
+        ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+      }
+
+      if (count === 1) {
+        let w = images[0].width, h = images[0].height;
+        if (w > h && w > targetSize) { h = Math.round((h * targetSize) / w); w = targetSize; }
+        else if (h > targetSize) { w = Math.round((w * targetSize) / h); h = targetSize; }
+        canvas.width = w; canvas.height = h;
+        ctx.drawImage(images[0], 0, 0, w, h);
+      } else if (count === 2) {
+        canvas.width = targetSize; canvas.height = 810;
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const halfW = targetSize / 2;
+        drawCover(images[0], 0, 0, halfW - 2, 810);
+        drawCover(images[1], halfW + 2, 0, halfW - 2, 810);
+      } else if (count === 3) {
+        canvas.width = targetSize; canvas.height = targetSize;
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const halfW = targetSize / 2, halfH = targetSize / 2;
+        drawCover(images[0], 0, 0, halfW - 2, targetSize);
+        drawCover(images[1], halfW + 2, 0, halfW - 2, halfH - 2);
+        drawCover(images[2], halfW + 2, halfH + 2, halfW - 2, halfH - 2);
+      } else if (count === 4) {
+        canvas.width = targetSize; canvas.height = targetSize;
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const halfW = targetSize / 2, halfH = targetSize / 2;
+        drawCover(images[0], 0, 0, halfW - 2, halfH - 2);
+        drawCover(images[1], halfW + 2, 0, halfW - 2, halfH - 2);
+        drawCover(images[2], 0, halfH + 2, halfW - 2, halfH - 2);
+        drawCover(images[3], halfW + 2, halfH + 2, halfW - 2, halfH - 2);
+      } else if (count === 5) {
+        canvas.width = targetSize; canvas.height = targetSize;
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const rowH = targetSize / 2, topW = targetSize / 2, btmW = targetSize / 3;
+        drawCover(images[0], 0, 0, topW - 2, rowH - 2);
+        drawCover(images[1], topW + 2, 0, topW - 2, rowH - 2);
+        drawCover(images[2], 0, rowH + 2, btmW - 2, rowH - 2);
+        drawCover(images[3], btmW + 2, rowH + 2, btmW - 2, rowH - 2);
+        drawCover(images[4], (btmW * 2) + 2, rowH + 2, btmW - 2, rowH - 2);
+      } else {
+        canvas.width = targetSize; canvas.height = Math.round(targetSize * (2 / 3));
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const colW = targetSize / 3, rowH = canvas.height / 2;
+        for (let i = 0; i < 6; i++) {
+          const col = i % 3, row = Math.floor(i / 3);
+          drawCover(images[i], col * colW + (col > 0 ? 2 : 0), row * rowH + (row > 0 ? 2 : 0), colW - 2, rowH - 2);
+        }
+      }
+      return canvas.toDataURL('image/jpeg', 0.75);
+    }
+  </script>
+</body>
+
+</html>
