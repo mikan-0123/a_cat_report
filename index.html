@@ -87,7 +87,7 @@
       margin-bottom: 6px;
     }
 
-    .select-box, textarea {
+    .select-box, textarea, input[type="datetime-local"] {
       width: 100%;
       box-sizing: border-box;
       padding: 10px;
@@ -95,9 +95,33 @@
       border-radius: 8px;
       font-size: 0.95rem;
       background: #fafafa;
+      font-family: inherit;
     }
 
     textarea { resize: vertical; min-height: 70px; }
+
+    .datetime-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .now-btn {
+      padding: 10px 12px;
+      background: #eef2f5;
+      border: 1px solid #cfd8dc;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: #37474f;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .time-hint {
+      font-size: 0.78rem;
+      color: #0288D1;
+      margin-top: 5px;
+      display: none;
+    }
 
     .file-input-wrapper { position: relative; display: flex; flex-direction: column; gap: 8px; }
     .file-btn {
@@ -201,7 +225,7 @@
       padding-bottom: 8px;
       margin-bottom: 12px;
     }
-    .log-header-left, .log-header-right { display: flex; align-items: center; gap: 6px; }
+    .log-header-left, .log-header-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .log-date { font-weight: bold; font-size: 0.95rem; color: #111; }
     .log-user {
       font-size: 0.8rem;
@@ -276,6 +300,19 @@
     <span id="userNameDisplay" class="reporter-name">取得中...</span>
   </div>
 
+  <!-- 餌やり日時カード -->
+  <div class="card">
+    <h2>🕒 餌やり日時</h2>
+    <div class="form-group">
+      <label class="field-label" for="feedingDateTimeInput">実際の餌やり時間（写真選択時に撮影日時を自動入力）</label>
+      <div class="datetime-row">
+        <input type="datetime-local" id="feedingDateTimeInput" onchange="onFeedingTimeManualChange()">
+        <button type="button" class="now-btn" onclick="setFeedingTimeNow()">現在時刻</button>
+      </div>
+      <div id="feedingTimeHint" class="time-hint"></div>
+    </div>
+  </div>
+
   <!-- 動的エリアフォームのコンテナ -->
   <div id="dynamicAreasContainer">
     <div class="loading">⏳ エリア・猫マスタを読み込み中...</div>
@@ -307,6 +344,10 @@
   <div id="editModal" class="modal">
     <div class="edit-modal-content">
       <div class="edit-modal-header">✏️ 報告の編集</div>
+      <div class="form-group">
+        <label class="field-label">🕒 餌やり日時</label>
+        <input type="datetime-local" id="editFeedingDateTime">
+      </div>
       <div id="editDynamicAreasContainer"></div>
       <div class="form-group">
         <label class="field-label">📝 備考</label>
@@ -330,6 +371,7 @@
 
     let areaPhotosBase64 = {};
     let areaKittenCounts = {};
+    let feedingTimeManuallySet = false;
 
     window.addEventListener('DOMContentLoaded', async () => {
       await initLiff();
@@ -353,6 +395,120 @@
         console.error('LIFF Error:', err);
         displayEl.innerText = '担当者';
       }
+    }
+
+    // ==================== 日時フォーマット・EXIF抽出ユーティリティ ====================
+    function toLocalDatetimeInputValue(dateObj) {
+      if (!dateObj || isNaN(dateObj.getTime())) return '';
+      const pad = n => String(n).padStart(2, '0');
+      return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())}T${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
+    }
+
+    function localInputToJstIso(localVal) {
+      if (!localVal) return null;
+      return localVal.length === 16 ? `${localVal}:00+09:00` : `${localVal}+09:00`;
+    }
+
+    function formatDisplayFeedingTime(localVal) {
+      if (!localVal) return '';
+      return localVal.replace('T', ' ').replace(/-/g, '/');
+    }
+
+    function onFeedingTimeManualChange() {
+      const val = document.getElementById('feedingDateTimeInput').value;
+      feedingTimeManuallySet = !!val;
+      const hintEl = document.getElementById('feedingTimeHint');
+      if (!val) {
+        hintEl.style.display = 'none';
+      } else {
+        hintEl.style.display = 'block';
+        hintEl.innerText = '✏️ 手動設定済み';
+      }
+    }
+
+    function setFeedingTimeNow() {
+      const input = document.getElementById('feedingDateTimeInput');
+      input.value = toLocalDatetimeInputValue(new Date());
+      feedingTimeManuallySet = true;
+      const hintEl = document.getElementById('feedingTimeHint');
+      hintEl.style.display = 'block';
+      hintEl.innerText = '🕒 現在時刻をセットしました';
+    }
+
+    async function extractPhotoDate(file) {
+      try {
+        const buffer = await file.slice(0, 131072).arrayBuffer();
+        const view = new DataView(buffer);
+        if (view.byteLength >= 4 && view.getUint16(0, false) === 0xFFD8) {
+          let offset = 2;
+          while (offset + 4 < view.byteLength) {
+            const marker = view.getUint16(offset, false);
+            offset += 2;
+            if (marker === 0xFFE1) {
+              const length = view.getUint16(offset, false);
+              if (offset + 8 < view.byteLength && view.getUint32(offset + 2, false) === 0x45786966) {
+                const tiffStart = offset + 8;
+                const little = view.getUint16(tiffStart, false) === 0x4949;
+                const ifd0Offset = view.getUint32(tiffStart + 4, little);
+                const parsed = scanIfdForDate(view, tiffStart, tiffStart + ifd0Offset, little);
+                if (parsed) return { date: parsed, source: 'EXIF撮影日時' };
+              }
+              offset += length;
+            } else if ((marker & 0xFF00) !== 0xFF00) {
+              break;
+            } else {
+              offset += view.getUint16(offset, false);
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('EXIF解析スキップ:', e);
+      }
+
+      if (file.lastModified) {
+        return { date: new Date(file.lastModified), source: 'ファイル更新日時' };
+      }
+      return null;
+    }
+
+    function scanIfdForDate(view, tiffStart, dirStart, little) {
+      if (dirStart + 2 > view.byteLength) return null;
+      const entries = view.getUint16(dirStart, little);
+      let exifIfdOffset = null;
+      let fallbackDateStr = null;
+
+      for (let i = 0; i < entries; i++) {
+        const entryOffset = dirStart + 2 + i * 12;
+        if (entryOffset + 12 > view.byteLength) break;
+        const tag = view.getUint16(entryOffset, little);
+
+        if (tag === 0x8769) {
+          exifIfdOffset = view.getUint32(entryOffset + 8, little);
+        } else if (tag === 0x9003 || tag === 0x9004 || tag === 0x0132) {
+          const count = view.getUint32(entryOffset + 4, little);
+          const valOffset = tiffStart + view.getUint32(entryOffset + 8, little);
+          if (count >= 19 && valOffset + 19 <= view.byteLength) {
+            let str = '';
+            for (let c = 0; c < 19; c++) {
+              str += String.fromCharCode(view.getUint8(valOffset + c));
+            }
+            if (tag === 0x9003) return parseExifDateString(str);
+            fallbackDateStr = str;
+          }
+        }
+      }
+
+      if (exifIfdOffset !== null) {
+        const subResult = scanIfdForDate(view, tiffStart, tiffStart + exifIfdOffset, little);
+        if (subResult) return subResult;
+      }
+      return fallbackDateStr ? parseExifDateString(fallbackDateStr) : null;
+    }
+
+    function parseExifDateString(str) {
+      const m = str.match(/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/);
+      if (!m) return null;
+      return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6]));
     }
 
     function getFoodOptionsHtml(selectedVal = 0) {
@@ -490,6 +646,9 @@
 
         const foodSummary = session.areas.map(a => `${escapeHtml(a.areaName)} ${a.food}g`).join(' / ');
         const noteHtml = session.note ? `<div class="note-box">💬 <strong>備考:</strong> ${escapeHtml(session.note)}</div>` : '';
+        const reportSubHtml = (session.reportDate && session.reportDate !== session.date)
+          ? `<div style="font-size:0.75rem; color:#888; margin-bottom:8px;">📤 報告日時: ${session.reportDate}</div>`
+          : '';
 
         const isOwner = currentUserName !== '担当者' && session.user === currentUserName;
         const actionBtnsHtml = isOwner ? `
@@ -501,11 +660,12 @@
           <div class="log-card" id="card-${session.sessionId}">
             <div class="log-header">
               <div class="log-header-left">
-                <span class="log-date">${session.date}</span>
+                <span class="log-date">🕒 ${session.date}</span>
                 <span class="log-user">👤 ${escapeHtml(session.user)}</span>
               </div>
               <div class="log-header-right">${actionBtnsHtml}</div>
             </div>
+            ${reportSubHtml}
             ${photoHtml}
             <div class="cats-badge-container">
               ${badges.length > 0 ? badges.join('') : '<span style="font-size:0.75rem; color:#999;">確認猫なし</span>'}
@@ -523,6 +683,8 @@
       submitBtn.disabled = true;
       submitBtn.innerText = '登録中...（送信中）';
 
+      const feedingLocalVal = document.getElementById('feedingDateTimeInput').value;
+      const feedingIsoDate = localInputToJstIso(feedingLocalVal);
       const noteText = document.getElementById('noteTextInput').value.trim();
       const confirmedNames = [];
 
@@ -553,7 +715,7 @@
           method: 'POST',
           body: JSON.stringify({
             userName: currentUserName,
-            formData: { areasData, noteText }
+            formData: { feedingIsoDate, areasData, noteText }
           })
         });
         const data = await res.json();
@@ -562,6 +724,10 @@
           if (liff.isInClient()) {
             submitBtn.innerText = 'チャットへ送信中...';
             const catStr = confirmedNames.length > 0 ? confirmedNames.join('、') : 'なし';
+            const feedingDisplay = feedingLocalVal
+              ? formatDisplayFeedingTime(feedingLocalVal)
+              : formatDisplayFeedingTime(toLocalDatetimeInputValue(new Date()));
+
             const areaLines = areasData.map(a => {
               const kittenStr = a.kittenCount > 0 ? ` (子猫: ${a.kittenCount}匹)` : '';
               return `📍 ${a.areaName}: ${a.foodAmount}g${kittenStr}`;
@@ -569,6 +735,7 @@
 
             const fullMessageText = [
               `🐾 【餌やり報告】`,
+              `🕒 日時: ${feedingDisplay}`,
               `👤 担当: ${currentUserName}`,
               `--------------------`,
               ...areaLines,
@@ -609,6 +776,9 @@
 
     function resetForm() {
       document.getElementById('noteTextInput').value = '';
+      document.getElementById('feedingDateTimeInput').value = '';
+      document.getElementById('feedingTimeHint').style.display = 'none';
+      feedingTimeManuallySet = false;
       areaPhotosBase64 = {};
       renderAreaForms();
     }
@@ -651,6 +821,11 @@
       if (!session) return;
       currentEditSession = session;
       editKittenCounts = {};
+
+      const editDateInput = document.getElementById('editFeedingDateTime');
+      editDateInput.value = session.feedingIsoDate
+        ? toLocalDatetimeInputValue(new Date(session.feedingIsoDate))
+        : '';
 
       const container = document.getElementById('editDynamicAreasContainer');
       container.innerHTML = areasMaster.map(area => {
@@ -720,6 +895,9 @@
       btn.disabled = true;
       btn.innerText = '更新中...';
 
+      const editFeedingVal = document.getElementById('editFeedingDateTime').value;
+      const feedingIsoDate = localInputToJstIso(editFeedingVal) || currentEditSession.feedingIsoDate;
+
       const areasData = areasMaster.map(area => {
         const sectionEl = document.querySelector(`.edit-area-section[data-area-id="${area.id}"]`);
         const pageId = sectionEl?.dataset.pageId || null;
@@ -743,7 +921,8 @@
             action: 'edit',
             userName: currentEditSession.user,
             sessionId: currentEditSession.sessionId,
-            isoDate: currentEditSession.isoDate,
+            reportIsoDate: currentEditSession.reportIsoDate,
+            feedingIsoDate: feedingIsoDate,
             areasData: areasData,
             noteText: document.getElementById('editNote').value.trim()
           })
@@ -782,6 +961,18 @@
     async function handleProcessImages(input, areaId) {
       const files = Array.from(input.files).slice(0, 6);
       if (!files.length) return;
+
+      // 餌やり日時が未入力の場合、最初に選択された写真の撮影日時を自動入力
+      const feedingInput = document.getElementById('feedingDateTimeInput');
+      if (!feedingTimeManuallySet && !feedingInput.value) {
+        const extracted = await extractPhotoDate(files[0]);
+        if (extracted && extracted.date && !isNaN(extracted.date.getTime())) {
+          feedingInput.value = toLocalDatetimeInputValue(extracted.date);
+          const hintEl = document.getElementById('feedingTimeHint');
+          hintEl.style.display = 'block';
+          hintEl.innerText = `📷 写真の${extracted.source}から自動入力しました`;
+        }
+      }
 
       const previewEl = document.getElementById(`preview_${areaId}`);
       const hintEl = document.getElementById(`hint_${areaId}`);
