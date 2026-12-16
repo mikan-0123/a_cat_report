@@ -69,29 +69,48 @@
       font-weight: normal;
     }
 
-    /* 写真グリッド */
-    .photo-grid {
+    /* ワンタップ複数枚写真選択ボタン＆プレビュー */
+    .photo-picker-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      width: 100%;
+      padding: 13px 12px;
+      border: 2px dashed #90a4ae;
+      border-radius: 10px;
+      background: #f8fafc;
+      color: #37474f;
+      font-size: 0.9rem;
+      font-weight: bold;
+      cursor: pointer;
+      text-align: center;
+      margin-bottom: 10px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .photo-picker-btn:active {
+      background: #eceff1;
+      border-color: var(--primary);
+    }
+    .photo-picker-btn.full {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+    .photo-preview-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 8px;
       margin-bottom: 12px;
     }
-    .photo-slot {
+    .photo-thumb-box {
       aspect-ratio: 1;
-      border: 2px dashed #cfd8dc;
       border-radius: 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.78rem;
-      color: #78909c;
-      cursor: pointer;
       position: relative;
       overflow: hidden;
+      border: 1px solid #cfd8dc;
       background: #fafbfc;
     }
-    .photo-slot img {
+    .photo-thumb-box img {
       width: 100%;
       height: 100%;
       object-fit: cover;
@@ -386,7 +405,7 @@
       <span class="user-name" id="userNameDisplay">読み込み中...</span>
     </div>
 
-    <!-- 1. 動的エリアカード（写真 + エリア別食べ残し） -->
+    <!-- 1. 動的エリアカード（ワンタップ複数写真選択 + エリア別食べ残し） -->
     <div id="dynamicAreasContainer"></div>
 
     <!-- 2. 統一された「会えた猫」＋「体調が気になる」 -->
@@ -524,30 +543,23 @@
       }[m]));
     }
 
-    // ==================== 1. エリアカード描画（写真 + 食べ残し） ====================
+    // ==================== 1. エリアカード描画（ワンタップ一括写真選択 + 食べ残し） ====================
     function renderAreas() {
       const container = document.getElementById('dynamicAreasContainer');
       container.innerHTML = masterAreas.map(area => {
         const icon = area.name.includes('教育') ? '🏫' : (area.name.includes('デッキ') ? '🏡' : '🐾');
         const photos = areaPhotos[area.id] || [];
         const currentLeftover = areaLeftovers[area.id] || '未確認';
+        const isFull = photos.length >= 6;
 
-        const slotsHtml = [0, 1, 2, 3, 4, 5].map(idx => {
-          if (photos[idx]) {
-            return `
-              <div class="photo-slot">
-                <img src="${photos[idx]}" alt="写真">
+        const previewsHtml = photos.length > 0
+          ? `<div class="photo-preview-grid">${photos.map((src, idx) => `
+              <div class="photo-thumb-box">
+                <img src="${src}" alt="写真${idx + 1}">
                 <button type="button" class="photo-remove" onclick="removePhoto('${area.id}', ${idx})">✕</button>
               </div>
-            `;
-          }
-          return `
-            <label class="photo-slot">
-              <span>＋ 追加</span>
-              <input type="file" accept="image/*" multiple style="display:none;" onchange="handlePhotoUpload(event, '${area.id}')">
-            </label>
-          `;
-        }).join('');
+            `).join('')}</div>`
+          : '';
 
         const pillsHtml = LEFTOVER_OPTIONS.map(opt => {
           const isActive = currentLeftover === opt;
@@ -559,9 +571,13 @@
           <div class="card">
             <div class="card-title">
               <span>${icon} ${escapeHtml(area.name)}エリア</span>
-              <span class="sub-hint">写真最大6枚・食べ残し</span>
+              <span class="sub-hint">${photos.length}/6枚</span>
             </div>
-            <div class="photo-grid">${slotsHtml}</div>
+            <label class="photo-picker-btn ${isFull ? 'full' : ''}">
+              <span>📷 写真を選択（最大6枚まで一括選択可）</span>
+              <input type="file" accept="image/*" multiple style="display:none;" onchange="handlePhotoUpload(event, '${area.id}')">
+            </label>
+            ${previewsHtml}
             <div class="leftover-label">🥣 ${escapeHtml(area.name)}の食べ残し</div>
             <div class="pill-group">${pillsHtml}</div>
           </div>
@@ -596,6 +612,7 @@
         const resized = await resizeImageToDataUrl(file, 900);
         areaPhotos[areaId].push(resized);
       }
+      event.target.value = '';
       renderAreas();
     }
 
