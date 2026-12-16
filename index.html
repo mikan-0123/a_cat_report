@@ -69,67 +69,59 @@
       font-weight: normal;
     }
 
-    /* ワンタップ複数枚写真選択ボタン＆プレビュー */
+    /* ワンタップ複数枚写真選択ボタン＆結合プレビュー */
     .photo-picker-btn {
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
       width: 100%;
-      padding: 13px 12px;
-      border: 2px dashed #90a4ae;
+      padding: 12px;
+      border: 1.5px dashed #90a4ae;
       border-radius: 10px;
-      background: #f8fafc;
+      background: #eef2f5;
       color: #37474f;
       font-size: 0.9rem;
       font-weight: bold;
       cursor: pointer;
       text-align: center;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
       transition: background 0.15s, border-color 0.15s;
     }
     .photo-picker-btn:active {
-      background: #eceff1;
+      background: #e0e7ec;
       border-color: var(--primary);
     }
-    .photo-picker-btn.full {
-      opacity: 0.55;
-      pointer-events: none;
-    }
-    .photo-preview-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .photo-thumb-box {
-      aspect-ratio: 1;
-      border-radius: 10px;
+    .collage-preview-wrap {
       position: relative;
-      overflow: hidden;
-      border: 1px solid #cfd8dc;
-      background: #fafbfc;
+      margin-bottom: 12px;
+      display: none;
     }
-    .photo-thumb-box img {
+    .collage-preview-wrap img {
       width: 100%;
-      height: 100%;
-      object-fit: cover;
+      max-height: 240px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #222;
+      display: block;
     }
-    .photo-remove {
+    .collage-clear-btn {
       position: absolute;
-      top: 4px;
-      right: 4px;
-      background: rgba(0,0,0,0.65);
+      top: 6px;
+      right: 6px;
+      background: rgba(0,0,0,0.7);
       color: #fff;
       border: none;
-      border-radius: 50%;
-      width: 22px;
-      height: 22px;
-      font-size: 12px;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      font-weight: bold;
       cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+    }
+    .collage-hint {
+      font-size: 0.76rem;
+      color: #666;
+      margin-top: 4px;
     }
 
     /* 食べ残し4択ピル */
@@ -360,8 +352,8 @@
       flex-wrap: wrap;
     }
     .log-photos img {
-      width: 90px;
-      height: 68px;
+      width: 110px;
+      height: 85px;
       object-fit: cover;
       border-radius: 8px;
       border: 1px solid #ddd;
@@ -405,7 +397,7 @@
       <span class="user-name" id="userNameDisplay">読み込み中...</span>
     </div>
 
-    <!-- 1. 動的エリアカード（ワンタップ複数写真選択 + エリア別食べ残し） -->
+    <!-- 1. 動的エリアカード（ワンタップ複数写真選択 + 結合コラージュ + エリア別食べ残し） -->
     <div id="dynamicAreasContainer"></div>
 
     <!-- 2. 統一された「会えた猫」＋「体調が気になる」 -->
@@ -473,10 +465,11 @@
     let activeHealthAlerts = {};
 
     // フォーム状態
-    const areaPhotos = {};      // { [areaId]: [dataUrl, ...] }
-    const areaLeftovers = {};   // { [areaId]: '未確認' | 'なし' | '少し' | '多い' }
-    const seenCats = new Set(); // Set<catId>
-    const healthConcerns = {};  // { [catId]: Set<symptom> }
+    const areaPhotosBase64 = {}; // { [areaId]: combinedBase64String }
+    const areaPhotoCounts = {};  // { [areaId]: number }
+    const areaLeftovers = {};    // { [areaId]: '未確認' | 'なし' | '少し' | '多い' }
+    const seenCats = new Set();  // Set<catId>
+    const healthConcerns = {};   // { [catId]: Set<symptom> }
     const openConcernCats = new Set();
     let userManuallyEditedTime = false;
 
@@ -523,7 +516,6 @@
         activeHealthAlerts = data.activeHealthAlerts || {};
 
         masterAreas.forEach(a => {
-          if (!areaPhotos[a.id]) areaPhotos[a.id] = [];
           if (!areaLeftovers[a.id]) areaLeftovers[a.id] = '未確認';
         });
 
@@ -543,23 +535,14 @@
       }[m]));
     }
 
-    // ==================== 1. エリアカード描画（ワンタップ一括写真選択 + 食べ残し） ====================
+    // ==================== 1. エリアカード描画（元々の結合コラージュプレビュー + 食べ残し） ====================
     function renderAreas() {
       const container = document.getElementById('dynamicAreasContainer');
       container.innerHTML = masterAreas.map(area => {
         const icon = area.name.includes('教育') ? '🏫' : (area.name.includes('デッキ') ? '🏡' : '🐾');
-        const photos = areaPhotos[area.id] || [];
+        const combinedSrc = areaPhotosBase64[area.id] || '';
+        const count = areaPhotoCounts[area.id] || 0;
         const currentLeftover = areaLeftovers[area.id] || '未確認';
-        const isFull = photos.length >= 6;
-
-        const previewsHtml = photos.length > 0
-          ? `<div class="photo-preview-grid">${photos.map((src, idx) => `
-              <div class="photo-thumb-box">
-                <img src="${src}" alt="写真${idx + 1}">
-                <button type="button" class="photo-remove" onclick="removePhoto('${area.id}', ${idx})">✕</button>
-              </div>
-            `).join('')}</div>`
-          : '';
 
         const pillsHtml = LEFTOVER_OPTIONS.map(opt => {
           const isActive = currentLeftover === opt;
@@ -571,13 +554,17 @@
           <div class="card">
             <div class="card-title">
               <span>${icon} ${escapeHtml(area.name)}エリア</span>
-              <span class="sub-hint">${photos.length}/6枚</span>
+              <span class="sub-hint">写真最大6枚・自動結合</span>
             </div>
-            <label class="photo-picker-btn ${isFull ? 'full' : ''}">
-              <span>📷 写真を選択（最大6枚まで一括選択可）</span>
-              <input type="file" accept="image/*" multiple style="display:none;" onchange="handlePhotoUpload(event, '${area.id}')">
+            <label class="photo-picker-btn">
+              <span>📷 写真を選択 / 撮影（最大6枚まで一括選択可）</span>
+              <input type="file" accept="image/*" multiple style="display:none;" onchange="handleProcessImages(this, '${area.id}')">
             </label>
-            ${previewsHtml}
+            <div id="previewWrap_${area.id}" class="collage-preview-wrap" style="display:${combinedSrc ? 'block' : 'none'};">
+              <img id="preview_${area.id}" src="${combinedSrc}" alt="結合写真プレビュー">
+              <button type="button" class="collage-clear-btn" onclick="clearAreaPhoto('${area.id}')">✕ 取消</button>
+              <div id="hint_${area.id}" class="collage-hint">${count ? `✅ ${count}枚の写真を1枚にレイアウトしました` : ''}</div>
+            </div>
             <div class="leftover-label">🥣 ${escapeHtml(area.name)}の食べ残し</div>
             <div class="pill-group">${pillsHtml}</div>
           </div>
@@ -590,58 +577,126 @@
       renderAreas();
     }
 
-    async function handlePhotoUpload(event, areaId) {
-      const files = Array.from(event.target.files || []);
+    function clearAreaPhoto(areaId) {
+      delete areaPhotosBase64[areaId];
+      delete areaPhotoCounts[areaId];
+      renderAreas();
+    }
+
+    async function handleProcessImages(input, areaId) {
+      const files = Array.from(input.files || []).slice(0, 6);
       if (!files.length) return;
 
-      for (const file of files) {
-        if ((areaPhotos[areaId] || []).length >= 6) break;
-
-        if (!userManuallyEditedTime && window.exifr) {
-          try {
-            const exif = await exifr.parse(file, ['DateTimeOriginal', 'CreateDate']);
-            const dt = exif?.DateTimeOriginal || exif?.CreateDate;
-            if (dt instanceof Date && !isNaN(dt.getTime())) {
-              const localIso = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-              document.getElementById('feedingTimeInput').value = localIso;
-              document.getElementById('exifHint').style.display = 'block';
-            }
-          } catch (_) {}
-        }
-
-        const resized = await resizeImageToDataUrl(file, 900);
-        areaPhotos[areaId].push(resized);
+      if (!userManuallyEditedTime && window.exifr) {
+        try {
+          const exif = await exifr.parse(files[0], ['DateTimeOriginal', 'CreateDate']);
+          const dt = exif?.DateTimeOriginal || exif?.CreateDate;
+          if (dt instanceof Date && !isNaN(dt.getTime())) {
+            const localIso = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+            document.getElementById('feedingTimeInput').value = localIso;
+            document.getElementById('exifHint').style.display = 'block';
+          }
+        } catch (_) {}
       }
-      event.target.value = '';
-      renderAreas();
-    }
 
-    function removePhoto(areaId, index) {
-      areaPhotos[areaId].splice(index, 1);
-      renderAreas();
-    }
+      const previewWrap = document.getElementById(`previewWrap_${areaId}`);
+      const previewEl = document.getElementById(`preview_${areaId}`);
+      const hintEl = document.getElementById(`hint_${areaId}`);
 
-    function resizeImageToDataUrl(file, maxDim) {
-      return new Promise(resolve => {
-        const reader = new FileReader();
-        reader.onload = e => {
-          const img = new Image();
-          img.onload = () => {
-            let w = img.width, h = img.height;
-            if (w > maxDim || h > maxDim) {
-              if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
-              else { w = Math.round(w * maxDim / h); h = maxDim; }
-            }
-            const canvas = document.createElement('canvas');
-            canvas.width = w;
-            canvas.height = h;
-            canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL('image/jpeg', 0.8));
+      previewWrap.style.display = 'block';
+      hintEl.innerText = `⏳ 写真（${files.length}枚）を結合・最適化中...`;
+
+      try {
+        const loadedImages = await Promise.all(files.map(file => new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = e => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = reject;
+            img.src = e.target.result;
           };
-          img.src = e.target.result;
-        };
-        reader.readAsDataURL(file);
-      });
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        })));
+
+        const combinedBase64 = createCollage(loadedImages);
+        areaPhotosBase64[areaId] = combinedBase64;
+        areaPhotoCounts[areaId] = files.length;
+        previewEl.src = combinedBase64;
+        hintEl.innerText = `✅ ${files.length}枚の写真を1枚にレイアウトしました`;
+      } catch (err) {
+        console.error('画像結合エラー:', err);
+        hintEl.innerText = '❌ 画像の処理に失敗しました';
+      } finally {
+        input.value = '';
+      }
+    }
+
+    // ==================== 元々のきれいな写真結合ロジック（drawCover + createCollage） ====================
+    function createCollage(images) {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      const count = images.length;
+      const targetSize = 1080;
+
+      function drawCover(img, x, y, w, h) {
+        const imgRatio = img.width / img.height;
+        const targetRatio = w / h;
+        let sx, sy, sw, sh;
+        if (imgRatio > targetRatio) {
+          sh = img.height; sw = sh * targetRatio; sy = 0; sx = (img.width - sw) / 2;
+        } else {
+          sw = img.width; sh = sw / targetRatio; sx = 0; sy = (img.height - sh) / 2;
+        }
+        ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+      }
+
+      if (count === 1) {
+        let w = images[0].width, h = images[0].height;
+        if (w > h && w > targetSize) { h = Math.round((h * targetSize) / w); w = targetSize; }
+        else if (h > targetSize) { w = Math.round((w * targetSize) / h); h = targetSize; }
+        canvas.width = w; canvas.height = h;
+        ctx.drawImage(images[0], 0, 0, w, h);
+      } else if (count === 2) {
+        canvas.width = targetSize; canvas.height = 810;
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const halfW = targetSize / 2;
+        drawCover(images[0], 0, 0, halfW - 2, 810);
+        drawCover(images[1], halfW + 2, 0, halfW - 2, 810);
+      } else if (count === 3) {
+        canvas.width = targetSize; canvas.height = targetSize;
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const halfW = targetSize / 2, halfH = targetSize / 2;
+        drawCover(images[0], 0, 0, halfW - 2, targetSize);
+        drawCover(images[1], halfW + 2, 0, halfW - 2, halfH - 2);
+        drawCover(images[2], halfW + 2, halfH + 2, halfW - 2, halfH - 2);
+      } else if (count === 4) {
+        canvas.width = targetSize; canvas.height = targetSize;
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const halfW = targetSize / 2, halfH = targetSize / 2;
+        drawCover(images[0], 0, 0, halfW - 2, halfH - 2);
+        drawCover(images[1], halfW + 2, 0, halfW - 2, halfH - 2);
+        drawCover(images[2], 0, halfH + 2, halfW - 2, halfH - 2);
+        drawCover(images[3], halfW + 2, halfH + 2, halfW - 2, halfH - 2);
+      } else if (count === 5) {
+        canvas.width = targetSize; canvas.height = targetSize;
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const rowH = targetSize / 2, topW = targetSize / 2, btmW = targetSize / 3;
+        drawCover(images[0], 0, 0, topW - 2, rowH - 2);
+        drawCover(images[1], topW + 2, 0, topW - 2, rowH - 2);
+        drawCover(images[2], 0, rowH + 2, btmW - 2, rowH - 2);
+        drawCover(images[3], btmW + 2, rowH + 2, btmW - 2, rowH - 2);
+        drawCover(images[4], (btmW * 2) + 2, rowH + 2, btmW - 2, rowH - 2);
+      } else {
+        canvas.width = targetSize; canvas.height = Math.round(targetSize * (2 / 3));
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const colW = targetSize / 3, rowH = canvas.height / 2;
+        for (let i = 0; i < 6; i++) {
+          const col = i % 3, row = Math.floor(i / 3);
+          drawCover(images[i], col * colW + (col > 0 ? 2 : 0), row * rowH + (row > 0 ? 2 : 0), colW - 2, rowH - 2);
+        }
+      }
+      return canvas.toDataURL('image/jpeg', 0.75);
     }
 
     // ==================== 2. 統一「会えた猫」＆体調チェック描画 ====================
@@ -713,57 +768,7 @@
       renderUnifiedCats();
     }
 
-    // ==================== 3. 写真結合（空きマス・余白最小化レイアウト）＆送信処理 ====================
-    async function stitchPhotosToDataUrl(photoDataUrls) {
-      if (!photoDataUrls || photoDataUrls.length === 0) return '';
-      if (photoDataUrls.length === 1) return photoDataUrls[0];
-
-      const imgs = await Promise.all(photoDataUrls.map(src => new Promise(res => {
-        const img = new Image();
-        img.onload = () => res(img);
-        img.src = src;
-      })));
-
-      // 2〜4枚は2列（4枚なら2×2で空きマスなし）、5〜6枚は3列
-      const cols = imgs.length <= 4 ? 2 : 3;
-      const gap = 8;
-      const cellW = 500;
-
-      // 行ごとに高さを動的に計算（縦長・横長でも余白を最小化）
-      const rowsData = [];
-      for (let i = 0; i < imgs.length; i += cols) {
-        const slice = imgs.slice(i, i + cols);
-        const scaledHeights = slice.map(img => Math.round(img.height * (cellW / img.width)));
-        const rowH = Math.min(Math.max(...scaledHeights), 750);
-        rowsData.push({ slice, rowH });
-      }
-
-      const totalW = cols * cellW + (cols - 1) * gap;
-      const totalH = rowsData.reduce((sum, r) => sum + r.rowH, 0) + (rowsData.length - 1) * gap;
-
-      const canvas = document.createElement('canvas');
-      canvas.width = totalW;
-      canvas.height = totalH;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, totalW, totalH);
-
-      let currentY = 0;
-      rowsData.forEach(({ slice, rowH }) => {
-        slice.forEach((img, c) => {
-          const scale = Math.min(cellW / img.width, rowH / img.height);
-          const dw = img.width * scale;
-          const dh = img.height * scale;
-          const dx = c * (cellW + gap) + (cellW - dw) / 2;
-          const dy = currentY + (rowH - dh) / 2;
-          ctx.drawImage(img, dx, dy, dw, dh);
-        });
-        currentY += rowH + gap;
-      });
-
-      return canvas.toDataURL('image/jpeg', 0.82);
-    }
-
+    // ==================== 3. 送信処理 ====================
     async function submitReport() {
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
@@ -771,13 +776,12 @@
 
       try {
         const areasPayload = {};
-        for (const area of masterAreas) {
-          const stitched = await stitchPhotosToDataUrl(areaPhotos[area.id] || []);
+        masterAreas.forEach(area => {
           areasPayload[area.id] = {
             leftover: areaLeftovers[area.id] || '未確認',
-            photoBase64: stitched
+            photoBase64: areaPhotosBase64[area.id] || ''
           };
-        }
+        });
 
         const healthPayload = {};
         Object.entries(healthConcerns).forEach(([catId, symSet]) => {
@@ -806,7 +810,8 @@
 
         alert('✅ Notionへの登録が完了しました！');
         masterAreas.forEach(a => {
-          areaPhotos[a.id] = [];
+          delete areaPhotosBase64[a.id];
+          delete areaPhotoCounts[a.id];
           areaLeftovers[a.id] = '未確認';
         });
         seenCats.clear();
