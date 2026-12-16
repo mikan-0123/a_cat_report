@@ -713,7 +713,7 @@
       renderUnifiedCats();
     }
 
-    // ==================== 3. 送信処理 ====================
+    // ==================== 3. 写真結合（空きマス・余白最小化レイアウト）＆送信処理 ====================
     async function stitchPhotosToDataUrl(photoDataUrls) {
       if (!photoDataUrls || photoDataUrls.length === 0) return '';
       if (photoDataUrls.length === 1) return photoDataUrls[0];
@@ -724,22 +724,41 @@
         img.src = src;
       })));
 
-      const cols = imgs.length <= 2 ? imgs.length : 3;
-      const rows = Math.ceil(imgs.length / cols);
-      const cellW = 500, cellH = 500;
+      // 2〜4枚は2列（4枚なら2×2で空きマスなし）、5〜6枚は3列
+      const cols = imgs.length <= 4 ? 2 : 3;
+      const gap = 8;
+      const cellW = 500;
+
+      // 行ごとに高さを動的に計算（縦長・横長でも余白を最小化）
+      const rowsData = [];
+      for (let i = 0; i < imgs.length; i += cols) {
+        const slice = imgs.slice(i, i + cols);
+        const scaledHeights = slice.map(img => Math.round(img.height * (cellW / img.width)));
+        const rowH = Math.min(Math.max(...scaledHeights), 750);
+        rowsData.push({ slice, rowH });
+      }
+
+      const totalW = cols * cellW + (cols - 1) * gap;
+      const totalH = rowsData.reduce((sum, r) => sum + r.rowH, 0) + (rowsData.length - 1) * gap;
+
       const canvas = document.createElement('canvas');
-      canvas.width = cols * cellW;
-      canvas.height = rows * cellH;
+      canvas.width = totalW;
+      canvas.height = totalH;
       const ctx = canvas.getContext('2d');
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillRect(0, 0, totalW, totalH);
 
-      imgs.forEach((img, i) => {
-        const r = Math.floor(i / cols);
-        const c = i % cols;
-        const scale = Math.min(cellW / img.width, cellH / img.height);
-        const dw = img.width * scale, dh = img.height * scale;
-        ctx.drawImage(img, c * cellW + (cellW - dw) / 2, r * cellH + (cellH - dh) / 2, dw, dh);
+      let currentY = 0;
+      rowsData.forEach(({ slice, rowH }) => {
+        slice.forEach((img, c) => {
+          const scale = Math.min(cellW / img.width, rowH / img.height);
+          const dw = img.width * scale;
+          const dh = img.height * scale;
+          const dx = c * (cellW + gap) + (cellW - dw) / 2;
+          const dy = currentY + (rowH - dh) / 2;
+          ctx.drawImage(img, dx, dy, dw, dh);
+        });
+        currentY += rowH + gap;
       });
 
       return canvas.toDataURL('image/jpeg', 0.82);
