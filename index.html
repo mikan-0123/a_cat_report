@@ -112,11 +112,11 @@
     }
     .collage-hint { font-size: 0.75rem; color: #777; margin-top: 4px; }
 
-    /* 食べ残し4択ピル */
+    /* 食べ残し4択ピル＆清掃チップ */
     .leftover-label {
       font-size: 0.85rem;
       font-weight: bold;
-      margin: 10px 0 6px;
+      margin: 12px 0 6px;
       color: #555;
     }
     .pill-group {
@@ -137,6 +137,27 @@
     }
     .pill-btn.active { background: var(--line-green); color: #fff; border-color: var(--line-green); }
     .pill-btn.active-warn { background: var(--orange); color: #fff; border-color: var(--orange); }
+
+    .cleaning-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .cleaning-chip {
+      padding: 7px 11px;
+      border: 1.5px solid #cfd8dc;
+      border-radius: 18px;
+      background: #fff;
+      color: #455a64;
+      font-size: 0.8rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .cleaning-chip.active {
+      background: #e3f2fd;
+      border-color: var(--primary);
+      color: var(--primary);
+    }
 
     /* 統一された「会えた猫」リスト */
     .cat-row {
@@ -406,7 +427,7 @@
       border-radius: 0 6px 6px 0;
     }
 
-    /* 画像拡大モーダル & 編集モーダル */
+    /* モーダル */
     .modal {
       display: none;
       position: fixed;
@@ -464,7 +485,7 @@
       <span class="reporter-name" id="userNameDisplay">取得中...</span>
     </div>
 
-    <!-- 1. 動的エリアカード -->
+    <!-- 1. 動的エリアカード（写真・食べ残し・清掃/片付け） -->
     <div id="dynamicAreasContainer">
       <div class="loading">⏳ エリア・猫マスタを読み込み中...</div>
     </div>
@@ -540,6 +561,7 @@
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbwtqtFA-YOWJ5wEEaKKIsQAhXdAXMiYmVPtmRWd3-JKG0FMEoIt4h9TcDpHl4IGjB95Wg/exec';
 
     const LEFTOVER_OPTIONS = ['未確認', 'なし', '少し', '多い'];
+    const CLEANING_OPTIONS = ['トイレ掃除', '食器と食べ残しの片付け', '周辺の清掃'];
     const SYMPTOM_OPTIONS = [
       '目',
       '鼻水・くしゃみ',
@@ -562,6 +584,7 @@
     const areaPhotosBase64 = {};
     const areaPhotoCounts = {};
     const areaLeftovers = {};
+    const areaCleanings = {}; // { [areaId]: Set<string> }
     const seenCats = new Set();
     const healthConcerns = {};
     const openConcernCats = new Set();
@@ -570,6 +593,7 @@
     // 編集モーダル用の状態
     let currentEditSession = null;
     let editAreaLeftovers = {};
+    let editAreaCleanings = {};
     let editSeenCats = new Set();
     let editHealthConcerns = {};
     let editOpenConcernCats = new Set();
@@ -611,6 +635,7 @@
 
         masterAreas.forEach(a => {
           if (!areaLeftovers[a.id]) areaLeftovers[a.id] = '未確認';
+          if (!areaCleanings[a.id]) areaCleanings[a.id] = new Set();
         });
 
         renderAreas();
@@ -748,7 +773,7 @@
       document.getElementById('imageModal').style.display = 'none';
     }
 
-    // ==================== 1. エリアカード描画 ====================
+    // ==================== 1. エリアカード描画（写真・食べ残し・清掃/片付け） ====================
     function renderAreas() {
       const container = document.getElementById('dynamicAreasContainer');
       if (!masterAreas.length) {
@@ -761,11 +786,17 @@
         const combinedSrc = areaPhotosBase64[area.id] || '';
         const count = areaPhotoCounts[area.id] || 0;
         const currentLeftover = areaLeftovers[area.id] || '未確認';
+        const currentCleanings = areaCleanings[area.id] || new Set();
 
         const pillsHtml = LEFTOVER_OPTIONS.map(opt => {
           const isActive = currentLeftover === opt;
           const activeClass = isActive ? (opt === '多い' ? 'active-warn' : 'active') : '';
           return `<button type="button" class="pill-btn ${activeClass}" onclick="setLeftover('${area.id}', '${opt}')">${opt}</button>`;
+        }).join('');
+
+        const cleaningHtml = CLEANING_OPTIONS.map(opt => {
+          const isSel = currentCleanings.has(opt);
+          return `<button type="button" class="cleaning-chip ${isSel ? 'active' : ''}" onclick="toggleCleaning('${area.id}', '${opt}')">${isSel ? '✓ ' : ''}${opt}</button>`;
         }).join('');
 
         return `
@@ -785,6 +816,8 @@
             </div>
             <div class="leftover-label">🥣 ${escapeHtml(area.name)}の食べ残し</div>
             <div class="pill-group">${pillsHtml}</div>
+            <div class="leftover-label">🧹 清掃・片付け（複数選択可）</div>
+            <div class="cleaning-grid">${cleaningHtml}</div>
           </div>
         `;
       }).join('');
@@ -792,6 +825,13 @@
 
     function setLeftover(areaId, val) {
       areaLeftovers[areaId] = val;
+      renderAreas();
+    }
+
+    function toggleCleaning(areaId, val) {
+      if (!areaCleanings[areaId]) areaCleanings[areaId] = new Set();
+      if (areaCleanings[areaId].has(val)) areaCleanings[areaId].delete(val);
+      else areaCleanings[areaId].add(val);
       renderAreas();
     }
 
@@ -984,7 +1024,7 @@
       renderUnifiedCats();
     }
 
-    // ==================== 3. 送信処理（Notion保存＋LINEチャット自動送信） ====================
+    // ==================== 3. 送信処理（Notion 3テーブル保存＋LINEチャット自動送信） ====================
     async function submitReport() {
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
@@ -998,6 +1038,7 @@
         masterAreas.forEach(area => {
           areasPayload[area.id] = {
             leftover: areaLeftovers[area.id] || '未確認',
+            cleaning: Array.from(areaCleanings[area.id] || []),
             photoBase64: areaPhotosBase64[area.id] || ''
           };
         });
@@ -1043,7 +1084,11 @@
             ? formatDisplayFeedingTime(feedingLocalVal)
             : formatDisplayFeedingTime(toLocalDatetimeInputValue(new Date()));
 
-          const areaLines = masterAreas.map(a => `📍 ${a.name} 食べ残し: ${areaLeftovers[a.id] || '未確認'}`);
+          const areaLines = masterAreas.map(a => {
+            const cleans = Array.from(areaCleanings[a.id] || []);
+            const cleanStr = cleans.length > 0 ? ` / 清掃: ${cleans.join('・')}` : '';
+            return `📍 ${a.name} 食べ残し: ${areaLeftovers[a.id] || '未確認'}${cleanStr}`;
+          });
 
           const fullMessageText = [
             `🐾 【餌やり報告】`,
@@ -1076,6 +1121,7 @@
           delete areaPhotosBase64[a.id];
           delete areaPhotoCounts[a.id];
           areaLeftovers[a.id] = '未確認';
+          areaCleanings[a.id] = new Set();
         });
         seenCats.clear();
         openConcernCats.clear();
@@ -1149,14 +1195,20 @@
           : '';
 
         const leftoverSummary = (log.areas || []).map(a => `${escapeHtml(a.areaName)} ${escapeHtml(a.leftover)}`).join(' / ');
+        const cleaningSummary = (log.areas || [])
+          .filter(a => Array.isArray(a.cleaning) && a.cleaning.length > 0)
+          .map(a => `${escapeHtml(a.areaName)}: ${a.cleaning.map(c => escapeHtml(c)).join('・')}`)
+          .join(' / ');
+
         const noteHtml = log.note ? `<div class="note-box">💬 <strong>備考:</strong> ${escapeHtml(log.note)}</div>` : '';
 
         const isOwner = currentUserName !== '担当者' && log.user === currentUserName;
-        const pageIdsJson = JSON.stringify((log.areas || []).map(a => a.pageId));
+        const pageIdsJson = JSON.stringify([log.logPageId]);
+        const areaPageIdsJson = JSON.stringify(log.areaPageIds || []);
         const healthPageIdsJson = JSON.stringify(log.healthPageIds || []);
         const actionBtnHtml = isOwner
           ? `<button type="button" class="edit-btn" onclick="openEditModal('${log.sessionId}')">✏️ 編集</button>
-             <button type="button" class="delete-btn" onclick='deleteLog(${pageIdsJson}, ${healthPageIdsJson})'>🗑️ 削除</button>`
+             <button type="button" class="delete-btn" onclick='deleteLog(${pageIdsJson}, ${areaPageIdsJson}, ${healthPageIdsJson})'>🗑️ 削除</button>`
           : '';
 
         return `
@@ -1172,6 +1224,7 @@
             <div class="cats-badge-container">${catsHtml}</div>
             ${healthSectionHtml}
             <div class="detail-row">🥣 <strong>食べ残し:</strong> ${leftoverSummary || '-'}</div>
+            ${cleaningSummary ? `<div class="detail-row">🧹 <strong>清掃・片付け:</strong> ${cleaningSummary}</div>` : ''}
             ${noteHtml}
           </div>
         `;
@@ -1185,9 +1238,11 @@
       currentEditSession = session;
 
       editAreaLeftovers = {};
+      editAreaCleanings = {};
       masterAreas.forEach(a => {
         const existing = (session.areas || []).find(item => item.areaId === a.id);
         editAreaLeftovers[a.id] = existing ? (existing.leftover || '未確認') : '未確認';
+        editAreaCleanings[a.id] = new Set(existing && Array.isArray(existing.cleaning) ? existing.cleaning : []);
       });
 
       editSeenCats = new Set(session.catIds || []);
@@ -1213,16 +1268,26 @@
       const container = document.getElementById('editDynamicAreasContainer');
       container.innerHTML = masterAreas.map(area => {
         const cur = editAreaLeftovers[area.id] || '未確認';
+        const curClean = editAreaCleanings[area.id] || new Set();
+
         const pillsHtml = LEFTOVER_OPTIONS.map(opt => {
           const isActive = cur === opt;
           const activeClass = isActive ? (opt === '多い' ? 'active-warn' : 'active') : '';
           return `<button type="button" class="pill-btn ${activeClass}" onclick="setEditLeftover('${area.id}', '${opt}')">${opt}</button>`;
         }).join('');
 
+        const cleaningHtml = CLEANING_OPTIONS.map(opt => {
+          const isSel = curClean.has(opt);
+          return `<button type="button" class="cleaning-chip ${isSel ? 'active' : ''}" onclick="toggleEditCleaning('${area.id}', '${opt}')">${isSel ? '✓ ' : ''}${opt}</button>`;
+        }).join('');
+
         return `
           <div class="edit-area-section">
-            <div class="edit-area-title">📍 ${escapeHtml(area.name)}（食べ残し）</div>
+            <div class="edit-area-title">📍 ${escapeHtml(area.name)}</div>
+            <div class="leftover-label" style="margin-top:0;">食べ残し</div>
             <div class="pill-group">${pillsHtml}</div>
+            <div class="leftover-label">清掃・片付け</div>
+            <div class="cleaning-grid">${cleaningHtml}</div>
           </div>
         `;
       }).join('');
@@ -1230,6 +1295,13 @@
 
     function setEditLeftover(areaId, val) {
       editAreaLeftovers[areaId] = val;
+      renderEditAreas();
+    }
+
+    function toggleEditCleaning(areaId, val) {
+      if (!editAreaCleanings[areaId]) editAreaCleanings[areaId] = new Set();
+      if (editAreaCleanings[areaId].has(val)) editAreaCleanings[areaId].delete(val);
+      else editAreaCleanings[areaId].add(val);
       renderEditAreas();
     }
 
@@ -1313,7 +1385,8 @@
           pageId: existing ? existing.pageId : null,
           areaId: area.id,
           areaName: area.name,
-          leftover: editAreaLeftovers[area.id] || '未確認'
+          leftover: editAreaLeftovers[area.id] || '未確認',
+          cleaning: Array.from(editAreaCleanings[area.id] || [])
         };
       });
 
@@ -1329,6 +1402,7 @@
           method: 'POST',
           body: JSON.stringify({
             action: 'edit',
+            logPageId: currentEditSession.logPageId,
             userName: currentEditSession.user,
             sessionId: currentEditSession.sessionId,
             reportIsoDate: currentEditSession.reportIsoDate,
@@ -1353,12 +1427,17 @@
       }
     }
 
-    async function deleteLog(pageIds, healthPageIds) {
-      if (!confirm('本当にこの報告を消去しますか？\n（Notionのデータベースからも消去されます）')) return;
+    async function deleteLog(pageIds, areaPageIds, healthPageIds) {
+      if (!confirm('本当にこの報告を消去しますか？\n（Notionの活動ログ・エリア記録・体調記録からも消去されます）')) return;
       try {
         const res = await fetch(GAS_URL, {
           method: 'POST',
-          body: JSON.stringify({ action: 'delete', pageIds: pageIds, healthPageIds: healthPageIds })
+          body: JSON.stringify({
+            action: 'delete',
+            pageIds: pageIds,
+            areaPageIds: areaPageIds,
+            healthPageIds: healthPageIds
+          })
         });
         const data = await res.json();
         if (!data.success) throw new Error(data.error || '削除失敗');
