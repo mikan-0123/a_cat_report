@@ -4,20 +4,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>🐾 愛大猫部 餌やり報告・履歴</title>
-  <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/lite.umd.js"></script>
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <style>
     :root {
       --primary: #0288D1;
+      --line-green: #00B900;
       --green: #2e7d32;
       --green-bg: #e8f5e9;
       --orange: #ef6c00;
       --orange-bg: #fff3e0;
       --red: #c62828;
       --red-bg: #ffebee;
+      --danger: #e53935;
       --bg: #f4f6f8;
       --card: #ffffff;
-      --text: #222222;
+      --text: #333333;
       --border: #dce1e7;
     }
     * { box-sizing: border-box; }
@@ -26,48 +27,44 @@
       background: var(--bg);
       color: var(--text);
       margin: 0;
-      padding: 14px 12px 48px;
+      padding: 16px 14px 48px;
       -webkit-tap-highlight-color: transparent;
     }
     .container { max-width: 540px; margin: 0 auto; }
 
-    .header-bar {
-      background: var(--card);
-      border-radius: 12px;
-      padding: 12px 16px;
-      margin-bottom: 14px;
+    .reporter-box {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
-      border: 1px solid #dcedc8;
+      justify-content: space-between;
+      background: #e8f5e9;
+      border: 1px solid #c8e6c9;
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
     }
-    .header-bar .label { font-size: 0.85rem; color: #555; font-weight: bold; }
-    .header-bar .user-name { font-size: 1rem; font-weight: bold; color: var(--green); }
+    .reporter-label { font-size: 0.9rem; font-weight: bold; color: #2e7d32; }
+    .reporter-name { font-size: 1.05rem; font-weight: bold; color: #1b5e20; }
 
     .card {
       background: var(--card);
-      border-radius: 14px;
+      border-radius: 12px;
       padding: 16px;
-      margin-bottom: 14px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      margin-bottom: 16px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
     }
     .card-title {
       font-size: 1.05rem;
       font-weight: bold;
       margin: 0 0 12px 0;
-      padding-bottom: 8px;
-      border-bottom: 2px solid var(--green);
+      color: #111;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--line-green);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
     }
-    .sub-hint {
-      font-size: 0.78rem;
-      color: #666;
-      font-weight: normal;
-    }
+    .sub-hint { font-size: 0.78rem; color: #666; font-weight: normal; }
 
     /* ワンタップ複数枚写真選択ボタン＆結合プレビュー */
     .photo-picker-btn {
@@ -76,30 +73,25 @@
       justify-content: center;
       gap: 6px;
       width: 100%;
-      padding: 12px;
-      border: 1.5px dashed #90a4ae;
-      border-radius: 10px;
+      padding: 11px;
+      border: 1px dashed #90a4ae;
+      border-radius: 8px;
       background: #eef2f5;
       color: #37474f;
       font-size: 0.9rem;
-      font-weight: bold;
+      font-weight: 500;
       cursor: pointer;
       text-align: center;
       margin-bottom: 8px;
-      transition: background 0.15s, border-color 0.15s;
-    }
-    .photo-picker-btn:active {
-      background: #e0e7ec;
-      border-color: var(--primary);
     }
     .collage-preview-wrap {
       position: relative;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       display: none;
     }
     .collage-preview-wrap img {
       width: 100%;
-      max-height: 240px;
+      max-height: 220px;
       object-fit: contain;
       border-radius: 8px;
       background: #222;
@@ -118,18 +110,14 @@
       font-weight: bold;
       cursor: pointer;
     }
-    .collage-hint {
-      font-size: 0.76rem;
-      color: #666;
-      margin-top: 4px;
-    }
+    .collage-hint { font-size: 0.75rem; color: #777; margin-top: 4px; }
 
     /* 食べ残し4択ピル */
     .leftover-label {
       font-size: 0.85rem;
       font-weight: bold;
       margin: 10px 0 6px;
-      color: #333;
+      color: #555;
     }
     .pill-group {
       display: grid;
@@ -138,26 +126,17 @@
     }
     .pill-btn {
       padding: 9px 4px;
-      border: 1.5px solid var(--border);
+      border: 1px solid #ddd;
       border-radius: 8px;
       background: #fff;
-      color: #444;
-      font-size: 0.82rem;
+      color: #555;
+      font-size: 0.84rem;
       font-weight: bold;
       text-align: center;
       cursor: pointer;
-      transition: all 0.12s;
     }
-    .pill-btn.active {
-      background: var(--green);
-      color: #fff;
-      border-color: var(--green);
-    }
-    .pill-btn.active-warn {
-      background: var(--orange);
-      color: #fff;
-      border-color: var(--orange);
-    }
+    .pill-btn.active { background: var(--line-green); color: #fff; border-color: var(--line-green); }
+    .pill-btn.active-warn { background: var(--orange); color: #fff; border-color: var(--orange); }
 
     /* 統一された「会えた猫」リスト */
     .cat-row {
@@ -167,10 +146,7 @@
       margin-bottom: 8px;
       transition: border-color 0.15s, background 0.15s;
     }
-    .cat-row.seen {
-      border-color: var(--orange);
-      background: #fffaf2;
-    }
+    .cat-row.seen { border-color: var(--orange); background: #fffaf2; }
     .cat-row-main {
       display: flex;
       align-items: center;
@@ -198,20 +174,9 @@
       color: transparent;
       flex-shrink: 0;
     }
-    .cat-row.seen .cat-check-circle {
-      background: var(--orange);
-      border-color: var(--orange);
-      color: #fff;
-    }
-    .cat-name-wrap {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .cat-name {
-      font-size: 0.95rem;
-      font-weight: bold;
-    }
+    .cat-row.seen .cat-check-circle { background: var(--orange); border-color: var(--orange); color: #fff; }
+    .cat-name-wrap { display: flex; flex-direction: column; gap: 2px; }
+    .cat-name { font-size: 0.95rem; font-weight: bold; }
     .prev-alert-badge {
       display: inline-block;
       font-size: 0.72rem;
@@ -234,13 +199,8 @@
       cursor: pointer;
       flex-shrink: 0;
     }
-    .concern-toggle-btn.active {
-      background: var(--red);
-      color: #fff;
-      border-color: var(--red);
-    }
+    .concern-toggle-btn.active { background: var(--red); color: #fff; border-color: var(--red); }
 
-    /* 体調症状チップ展開エリア */
     .symptom-drawer {
       margin-top: 10px;
       padding-top: 10px;
@@ -248,11 +208,7 @@
       display: none;
     }
     .symptom-drawer.open { display: block; }
-    .symptom-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+    .symptom-grid { display: flex; flex-wrap: wrap; gap: 6px; }
     .symptom-chip {
       padding: 6px 10px;
       border-radius: 16px;
@@ -269,136 +225,202 @@
       font-weight: bold;
     }
 
-    /* 日時＆備考 */
+    /* 日時＆備考（index_2.html スタイル） */
+    .datetime-row { display: flex; gap: 8px; align-items: center; }
+    .now-btn {
+      padding: 10px 12px;
+      background: #eef2f5;
+      border: 1px solid #cfd8dc;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: #37474f;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .time-hint { font-size: 0.78rem; color: var(--primary); margin-top: 5px; display: none; }
     input[type="datetime-local"], textarea {
       width: 100%;
-      padding: 10px 12px;
-      border: 1.5px solid var(--border);
-      border-radius: 10px;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
       font-size: 0.95rem;
+      background: #fafafa;
       font-family: inherit;
     }
-    textarea { min-height: 76px; resize: vertical; }
-    .exif-badge {
-      font-size: 0.76rem;
-      color: var(--primary);
-      margin-top: 6px;
-      display: none;
-    }
+    textarea { min-height: 70px; resize: vertical; }
 
     .submit-btn {
       width: 100%;
-      padding: 15px;
+      padding: 14px;
       background: var(--primary);
       color: #fff;
       border: none;
-      border-radius: 12px;
+      border-radius: 10px;
       font-size: 1.05rem;
       font-weight: bold;
       cursor: pointer;
-      box-shadow: 0 3px 8px rgba(2, 136, 209, 0.25);
+      box-shadow: 0 4px 10px rgba(2,136,209,0.3);
+      margin-top: 8px;
     }
-    .submit-btn:disabled { background: #90a4ae; cursor: not-allowed; }
+    .submit-btn:disabled { background: #aaa; box-shadow: none; cursor: not-allowed; }
 
-    /* 履歴カード */
+    /* セクション区切り＆直近の活動記録（index_2.html スタイル） */
+    .section-divider { margin: 32px 0 16px 0; text-align: center; position: relative; }
+    .section-divider::before {
+      content: "";
+      position: absolute;
+      top: 50%; left: 0; right: 0;
+      border-top: 1px dashed #bbb;
+      z-index: 1;
+    }
+    .section-divider span {
+      background: var(--bg);
+      padding: 0 12px;
+      position: relative;
+      z-index: 2;
+      font-size: 0.9rem;
+      font-weight: bold;
+      color: #666;
+    }
+    .loading { text-align: center; padding: 24px 16px; color: #666; font-size: 0.9rem; }
+
     .log-card {
-      border: 1px solid var(--border);
+      background: var(--card);
       border-radius: 12px;
-      padding: 12px;
-      margin-bottom: 10px;
-      background: #fff;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
     }
     .log-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.86rem;
-      font-weight: bold;
-      margin-bottom: 6px;
-    }
-    .log-badges {
-      display: flex;
+      border-bottom: 1px solid #eee;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      gap: 6px;
       flex-wrap: wrap;
-      gap: 4px;
-      margin: 6px 0;
     }
-    .badge-cat {
-      background: var(--orange-bg);
-      color: #e65100;
-      border: 1px solid #ffe082;
+    .log-header-left, .log-header-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .log-date { font-weight: bold; font-size: 0.95rem; color: #111; }
+    .log-user {
+      font-size: 0.8rem;
+      background: #e8f5e9;
+      color: #2e7d32;
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-weight: 500;
+    }
+    .delete-btn {
+      background: #ffebee;
+      color: var(--danger);
+      border: 1px solid #ffcdd2;
       border-radius: 6px;
-      padding: 2px 7px;
+      padding: 3px 8px;
+      font-size: 0.75rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .photo-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .photo-box { text-align: center; }
+    .photo-label { font-size: 0.75rem; color: #666; margin-bottom: 4px; font-weight: bold; }
+    .photo-img {
+      width: 100%;
+      height: 120px;
+      object-fit: cover;
+      border-radius: 8px;
+      background-color: #eee;
+      cursor: pointer;
+    }
+
+    .cats-badge-container { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .cat-badge {
+      font-size: 0.75rem;
+      background: #fff3e0;
+      color: #e65100;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid #ffe082;
+    }
+
+    /* 履歴内の折りたたみ式体調ボタン */
+    .health-toggle-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .health-pill-btn {
       font-size: 0.76rem;
       font-weight: bold;
-    }
-    .badge-health {
       background: var(--red-bg);
       color: var(--red);
       border: 1px solid #ffcdd2;
       border-radius: 6px;
-      padding: 2px 7px;
-      font-size: 0.76rem;
-      font-weight: bold;
-    }
-    .log-sub {
-      font-size: 0.8rem;
-      color: #444;
-      margin: 4px 0;
-    }
-    .log-photos {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-      flex-wrap: wrap;
-    }
-    .log-photos img {
-      width: 110px;
-      height: 85px;
-      object-fit: cover;
-      border-radius: 8px;
-      border: 1px solid #ddd;
-    }
-    .log-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .mini-btn {
-      padding: 4px 10px;
-      font-size: 0.76rem;
-      border-radius: 6px;
-      border: 1px solid #ccc;
-      background: #fafafa;
+      padding: 4px 9px;
       cursor: pointer;
     }
-    .mini-btn.del { color: var(--red); border-color: #ef9a9a; }
-
-    .loading-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(255,255,255,0.85);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      z-index: 999;
-      font-weight: bold;
+    .health-detail-box {
+      display: none;
+      margin: 0 0 10px 0;
+      padding: 8px 10px;
+      background: #fff8f8;
+      border: 1px solid #ffcdd2;
+      border-radius: 8px;
+      font-size: 0.8rem;
       color: #333;
     }
+    .health-detail-box.open { display: block; }
+    .health-sym-tag {
+      display: inline-block;
+      background: #fff;
+      border: 1px solid #ef9a9a;
+      color: var(--red);
+      border-radius: 12px;
+      padding: 2px 8px;
+      font-size: 0.74rem;
+      margin: 2px 4px 2px 0;
+    }
+
+    .detail-row { font-size: 0.85rem; color: #555; margin-top: 4px; line-height: 1.4; }
+    .note-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: #fdfefe;
+      border-left: 3px solid var(--primary);
+      font-size: 0.85rem;
+      color: #444;
+      white-space: pre-wrap;
+      border-radius: 0 6px 6px 0;
+    }
+
+    /* 画像拡大モーダル */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 9999;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background-color: rgba(0,0,0,0.85);
+      justify-content: center;
+      align-items: center;
+    }
+    .modal img { max-width: 92%; max-height: 88%; border-radius: 8px; }
   </style>
 </head>
 <body>
-  <div id="loadingOverlay" class="loading-overlay">🐾 データを読み込み中...</div>
-
   <div class="container">
-    <div class="header-bar">
-      <span class="label">👤 報告者（LINE名）</span>
-      <span class="user-name" id="userNameDisplay">読み込み中...</span>
+    <div class="reporter-box">
+      <span class="reporter-label">👤 報告者（LINE名）</span>
+      <span class="reporter-name" id="userNameDisplay">取得中...</span>
     </div>
 
-    <!-- 1. 動的エリアカード（ワンタップ複数写真選択 + 結合コラージュ + エリア別食べ残し） -->
-    <div id="dynamicAreasContainer"></div>
+    <!-- 1. 動的エリアカード -->
+    <div id="dynamicAreasContainer">
+      <div class="loading">⏳ エリア・猫マスタを読み込み中...</div>
+    </div>
 
     <!-- 2. 統一された「会えた猫」＋「体調が気になる」 -->
     <div class="card">
@@ -406,17 +428,22 @@
         <span>🐱 会えた猫・体調チェック</span>
         <span class="sub-hint">場所は問わず一覧から選択</span>
       </div>
-      <div id="unifiedCatsContainer"></div>
+      <div id="unifiedCatsContainer">
+        <div class="loading" style="padding:12px;">⏳ 読み込み中...</div>
+      </div>
     </div>
 
-    <!-- 3. 餌やり日時（写真EXIF自動反映対応） -->
+    <!-- 3. 餌やり日時（index_2.html 内蔵EXIF解析） -->
     <div class="card">
       <div class="card-title">
         <span>🕒 餌やり日時</span>
-        <span class="sub-hint">写真撮影時刻から自動入力</span>
+        <span class="sub-hint">写真選択時に自動入力</span>
       </div>
-      <input type="datetime-local" id="feedingTimeInput">
-      <div id="exifHint" class="exif-badge">📷 写真の撮影日時を自動反映しました</div>
+      <div class="datetime-row">
+        <input type="datetime-local" id="feedingDateTimeInput" onchange="onFeedingTimeManualChange()">
+        <button type="button" class="now-btn" onclick="setFeedingTimeNow()">現在時刻</button>
+      </div>
+      <div id="feedingTimeHint" class="time-hint"></div>
     </div>
 
     <!-- 4. 備考 -->
@@ -428,16 +455,19 @@
       <textarea id="noteInput" placeholder="例：はいちゃんの右目が少し赤い。前回よりは良さそう。"></textarea>
     </div>
 
-    <button id="submitBtn" class="submit-btn" onclick="submitReport()">📝 この内容でNotionに登録</button>
+    <button id="submitBtn" class="submit-btn" onclick="submitReport()" disabled>📝 この内容でNotionに登録</button>
 
-    <!-- 5. 直近の活動記録 -->
-    <div class="card" style="margin-top:18px;">
-      <div class="card-title">
-        <span>📋 直近の活動記録</span>
-        <span class="sub-hint">最新15件</span>
-      </div>
-      <div id="logsContainer"></div>
+    <div class="section-divider">
+      <span>📋 直近の活動記録・写真一覧</span>
     </div>
+
+    <div id="logsLoading" class="loading">⏳ 履歴データを取得中...</div>
+    <div id="logsContainer"></div>
+  </div>
+
+  <!-- 画像拡大モーダル -->
+  <div id="imageModal" class="modal" onclick="closeModal()">
+    <img id="modalImg" src="" alt="拡大写真">
   </div>
 
   <script>
@@ -464,47 +494,39 @@
     let recentLogs = [];
     let activeHealthAlerts = {};
 
-    // フォーム状態
-    const areaPhotosBase64 = {}; // { [areaId]: combinedBase64String }
-    const areaPhotoCounts = {};  // { [areaId]: number }
-    const areaLeftovers = {};    // { [areaId]: '未確認' | 'なし' | '少し' | '多い' }
-    const seenCats = new Set();  // Set<catId>
-    const healthConcerns = {};   // { [catId]: Set<symptom> }
+    const areaPhotosBase64 = {};
+    const areaPhotoCounts = {};
+    const areaLeftovers = {};
+    const seenCats = new Set();
+    const healthConcerns = {};
     const openConcernCats = new Set();
-    let userManuallyEditedTime = false;
+    let feedingTimeManuallySet = false;
 
-    window.addEventListener('DOMContentLoaded', async () => {
-      setDefaultFeedingTime();
-      document.getElementById('feedingTimeInput').addEventListener('change', () => {
-        userManuallyEditedTime = true;
-      });
-
-      await initLiff();
-      await loadMasterAndLogs();
+    // 並列起動：LIFF初期化とGASデータ取得を同時実行
+    window.addEventListener('DOMContentLoaded', () => {
+      Promise.allSettled([initLiff(), loadMasterAndLogs()]);
     });
 
-    function setDefaultFeedingTime() {
-      const now = new Date();
-      const localIso = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-      document.getElementById('feedingTimeInput').value = localIso;
-    }
-
     async function initLiff() {
+      const displayEl = document.getElementById('userNameDisplay');
       try {
         await liff.init({ liffId: LIFF_ID });
         if (liff.isLoggedIn()) {
           const profile = await liff.getProfile();
-          currentUserName = profile.displayName || '担当者';
+          if (profile && profile.displayName) {
+            currentUserName = profile.displayName;
+          }
         }
       } catch (e) {
         console.warn('LIFF init skipped:', e);
       }
-      document.getElementById('userNameDisplay').innerText = currentUserName;
+      displayEl.innerText = currentUserName;
+      if (recentLogs.length > 0) renderLogs();
     }
 
     async function loadMasterAndLogs() {
-      const overlay = document.getElementById('loadingOverlay');
-      overlay.style.display = 'flex';
+      const logsLoading = document.getElementById('logsLoading');
+      logsLoading.style.display = 'block';
       try {
         const res = await fetch(`${GAS_URL}?t=${Date.now()}`);
         const data = await res.json();
@@ -522,11 +544,112 @@
         renderAreas();
         renderUnifiedCats();
         renderLogs();
+        document.getElementById('submitBtn').disabled = false;
       } catch (err) {
-        alert('データの読み込みに失敗しました: ' + err.message);
-      } finally {
-        overlay.style.display = 'none';
+        logsLoading.innerText = '❌ データの読み込みに失敗しました: ' + err.message;
       }
+    }
+
+    // ==================== index_2.html 内蔵 EXIF日時抽出・時刻ユーティリティ ====================
+    function toLocalDatetimeInputValue(dateObj) {
+      if (!dateObj || isNaN(dateObj.getTime())) return '';
+      const pad = n => String(n).padStart(2, '0');
+      return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())}T${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
+    }
+
+    function onFeedingTimeManualChange() {
+      const val = document.getElementById('feedingDateTimeInput').value;
+      feedingTimeManuallySet = !!val;
+      const hintEl = document.getElementById('feedingTimeHint');
+      if (!val) {
+        hintEl.style.display = 'none';
+      } else {
+        hintEl.style.display = 'block';
+        hintEl.innerText = '✏️ 手動設定済み';
+      }
+    }
+
+    function setFeedingTimeNow() {
+      document.getElementById('feedingDateTimeInput').value = toLocalDatetimeInputValue(new Date());
+      feedingTimeManuallySet = true;
+      const hintEl = document.getElementById('feedingTimeHint');
+      hintEl.style.display = 'block';
+      hintEl.innerText = '🕒 現在時刻をセットしました';
+    }
+
+    async function extractPhotoDate(file) {
+      try {
+        const buffer = await file.slice(0, 131072).arrayBuffer();
+        const view = new DataView(buffer);
+        if (view.byteLength >= 4 && view.getUint16(0, false) === 0xFFD8) {
+          let offset = 2;
+          while (offset + 4 < view.byteLength) {
+            const marker = view.getUint16(offset, false);
+            offset += 2;
+            if (marker === 0xFFE1) {
+              const length = view.getUint16(offset, false);
+              if (offset + 8 < view.byteLength && view.getUint32(offset + 2, false) === 0x45786966) {
+                const tiffStart = offset + 8;
+                const little = view.getUint16(tiffStart, false) === 0x4949;
+                const ifd0Offset = view.getUint32(tiffStart + 4, little);
+                const parsed = scanIfdForDate(view, tiffStart, tiffStart + ifd0Offset, little);
+                if (parsed) return { date: parsed, source: 'EXIF撮影日時' };
+              }
+              offset += length;
+            } else if ((marker & 0xFF00) !== 0xFF00) {
+              break;
+            } else {
+              offset += view.getUint16(offset, false);
+            }
+          }
+        }
+      } catch (e) {
+        console.warn('EXIF解析スキップ:', e);
+      }
+      if (file.lastModified) {
+        return { date: new Date(file.lastModified), source: 'ファイル更新日時' };
+      }
+      return null;
+    }
+
+    function scanIfdForDate(view, tiffStart, dirStart, little) {
+      if (dirStart + 2 > view.byteLength) return null;
+      const entries = view.getUint16(dirStart, little);
+      let exifIfdOffset = null;
+      let fallbackDateStr = null;
+
+      for (let i = 0; i < entries; i++) {
+        const entryOffset = dirStart + 2 + i * 12;
+        if (entryOffset + 12 > view.byteLength) break;
+        const tag = view.getUint16(entryOffset, little);
+
+        if (tag === 0x8769) {
+          exifIfdOffset = view.getUint32(entryOffset + 8, little);
+        } else if (tag === 0x9003 || tag === 0x9004 || tag === 0x0132) {
+          const count = view.getUint32(entryOffset + 4, little);
+          const valOffset = tiffStart + view.getUint32(entryOffset + 8, little);
+          if (count >= 19 && valOffset + 19 <= view.byteLength) {
+            let str = '';
+            for (let c = 0; c < 19; c++) {
+              str += String.fromCharCode(view.getUint8(valOffset + c));
+            }
+            if (tag === 0x9003) return parseExifDateString(str);
+            fallbackDateStr = str;
+          }
+        }
+      }
+
+      if (exifIfdOffset !== null) {
+        const subResult = scanIfdForDate(view, tiffStart, tiffStart + exifIfdOffset, little);
+        if (subResult) return subResult;
+      }
+      return fallbackDateStr ? parseExifDateString(fallbackDateStr) : null;
+    }
+
+    function parseExifDateString(str) {
+      const m = str.match(/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/);
+      if (!m) return null;
+      return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6]));
     }
 
     function escapeHtml(str) {
@@ -535,11 +658,24 @@
       }[m]));
     }
 
-    // ==================== 1. エリアカード描画（元々の結合コラージュプレビュー + 食べ残し） ====================
+    function openModal(src) {
+      document.getElementById('modalImg').src = src;
+      document.getElementById('imageModal').style.display = 'flex';
+    }
+    function closeModal() {
+      document.getElementById('imageModal').style.display = 'none';
+    }
+
+    // ==================== 1. エリアカード描画 ====================
     function renderAreas() {
       const container = document.getElementById('dynamicAreasContainer');
+      if (!masterAreas.length) {
+        container.innerHTML = '<div class="card">有効なエリアが登録されていません</div>';
+        return;
+      }
+
       container.innerHTML = masterAreas.map(area => {
-        const icon = area.name.includes('教育') ? '🏫' : (area.name.includes('デッキ') ? '🏡' : '🐾');
+        const icon = area.name.includes('教育') ? '🏫' : (area.name.includes('デッキ') ? '🏡' : '📍');
         const combinedSrc = areaPhotosBase64[area.id] || '';
         const count = areaPhotoCounts[area.id] || 0;
         const currentLeftover = areaLeftovers[area.id] || '未確認';
@@ -557,7 +693,7 @@
               <span class="sub-hint">写真最大6枚・自動結合</span>
             </div>
             <label class="photo-picker-btn">
-              <span>📷 写真を選択 / 撮影（最大6枚まで一括選択可）</span>
+              <span>📷 写真を選択 / 撮影（最大6枚）</span>
               <input type="file" accept="image/*" multiple style="display:none;" onchange="handleProcessImages(this, '${area.id}')">
             </label>
             <div id="previewWrap_${area.id}" class="collage-preview-wrap" style="display:${combinedSrc ? 'block' : 'none'};">
@@ -587,16 +723,16 @@
       const files = Array.from(input.files || []).slice(0, 6);
       if (!files.length) return;
 
-      if (!userManuallyEditedTime && window.exifr) {
-        try {
-          const exif = await exifr.parse(files[0], ['DateTimeOriginal', 'CreateDate']);
-          const dt = exif?.DateTimeOriginal || exif?.CreateDate;
-          if (dt instanceof Date && !isNaN(dt.getTime())) {
-            const localIso = new Date(dt.getTime() - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-            document.getElementById('feedingTimeInput').value = localIso;
-            document.getElementById('exifHint').style.display = 'block';
-          }
-        } catch (_) {}
+      // index_2.html と同様：未入力時のみ最初の写真から日時を自動反映
+      const feedingInput = document.getElementById('feedingDateTimeInput');
+      if (!feedingTimeManuallySet && !feedingInput.value) {
+        const extracted = await extractPhotoDate(files[0]);
+        if (extracted && extracted.date && !isNaN(extracted.date.getTime())) {
+          feedingInput.value = toLocalDatetimeInputValue(extracted.date);
+          const hintEl = document.getElementById('feedingTimeHint');
+          hintEl.style.display = 'block';
+          hintEl.innerText = `📷 写真の${extracted.source}から自動入力しました`;
+        }
       }
 
       const previewWrap = document.getElementById(`previewWrap_${areaId}`);
@@ -632,7 +768,6 @@
       }
     }
 
-    // ==================== 元々のきれいな写真結合ロジック（drawCover + createCollage） ====================
     function createCollage(images) {
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d');
@@ -772,7 +907,7 @@
     async function submitReport() {
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
-      btn.innerText = '⏳ Notionに送信中...';
+      btn.innerText = '登録中...（送信中）';
 
       try {
         const areasPayload = {};
@@ -793,7 +928,7 @@
         const payload = {
           userName: currentUserName,
           formData: {
-            feedingTime: document.getElementById('feedingTimeInput').value,
+            feedingTime: document.getElementById('feedingDateTimeInput').value,
             areas: areasPayload,
             checkedCatIds: Array.from(seenCats),
             healthConcerns: healthPayload,
@@ -808,7 +943,7 @@
         const result = await res.json();
         if (!result.success) throw new Error(result.error || '登録エラー');
 
-        alert('✅ Notionへの登録が完了しました！');
+        alert('🐾 Notionに保存しました！');
         masterAreas.forEach(a => {
           delete areaPhotosBase64[a.id];
           delete areaPhotoCounts[a.id];
@@ -818,8 +953,9 @@
         openConcernCats.clear();
         Object.keys(healthConcerns).forEach(k => delete healthConcerns[k]);
         document.getElementById('noteInput').value = '';
-        userManuallyEditedTime = false;
-        setDefaultFeedingTime();
+        document.getElementById('feedingDateTimeInput').value = '';
+        document.getElementById('feedingTimeHint').style.display = 'none';
+        feedingTimeManuallySet = false;
 
         await loadMasterAndLogs();
       } catch (err) {
@@ -830,44 +966,92 @@
       }
     }
 
-    // ==================== 4. 履歴表示＆削除 ====================
+    // ==================== 4. 履歴表示（index_2.html スタイル＋猫ごとの折りたたみ体調ボタン） ====================
+    function toggleLogHealthDetail(detailId) {
+      const el = document.getElementById(detailId);
+      if (el) el.classList.toggle('open');
+    }
+
     function renderLogs() {
+      const logsLoading = document.getElementById('logsLoading');
       const container = document.getElementById('logsContainer');
+      logsLoading.style.display = 'none';
+
       if (!recentLogs.length) {
-        container.innerHTML = '<div style="color:#777; font-size:0.85rem;">まだ記録がありません。</div>';
+        container.innerHTML = '<div style="text-align:center; padding:20px; color:#888;">履歴がまだありません</div>';
         return;
       }
 
-      container.innerHTML = recentLogs.map(log => {
-        const catsHtml = (log.cats || []).map(c => `<span class="badge-cat">${escapeHtml(c)}</span>`).join('');
-        const healthHtml = (log.healthAlerts || []).map(h => `<span class="badge-health">🩺 ${escapeHtml(h)}</span>`).join('');
-        const leftoverSummary = (log.areas || []).map(a => `${escapeHtml(a.areaName)}: ${escapeHtml(a.leftover)}`).join(' / ');
-        const photosHtml = (log.areas || []).filter(a => a.photo).map(a =>
-          `<a href="${escapeHtml(a.photo)}" target="_blank"><img src="${escapeHtml(a.photo)}" alt="${escapeHtml(a.areaName)}"></a>`
-        ).join('');
+      container.innerHTML = recentLogs.map((log, logIdx) => {
+        const photos = (log.areas || []).filter(a => a.photo);
+        const photoHtml = photos.length > 0 ? `
+          <div class="photo-grid">
+            ${photos.map(a => `
+              <div class="photo-box">
+                <div class="photo-label">📍 ${escapeHtml(a.areaName)}</div>
+                <img class="photo-img" src="${escapeHtml(a.photo)}" loading="lazy" onclick="openModal('${escapeHtml(a.photo)}')" alt="${escapeHtml(a.areaName)}">
+              </div>
+            `).join('')}
+          </div>
+        ` : '';
+
+        const catsHtml = (log.cats || []).length > 0
+          ? log.cats.map(c => `<span class="cat-badge">🐱 ${escapeHtml(c)}</span>`).join('')
+          : '<span style="font-size:0.75rem; color:#999;">確認猫なし</span>';
+
+        // 体調記録を猫ごとのコンパクトなボタン＋展開詳細に変換
+        const healthButtons = [];
+        const healthDrawers = [];
+        (log.healthAlerts || []).forEach((entry, hIdx) => {
+          const colonIdx = entry.indexOf(':');
+          const catName = colonIdx >= 0 ? entry.slice(0, colonIdx).trim() : '体調';
+          const symsRaw = colonIdx >= 0 ? entry.slice(colonIdx + 1).trim() : entry;
+          const syms = symsRaw.split('・').map(s => s.trim()).filter(Boolean);
+          const detailId = `health_${logIdx}_${hIdx}`;
+
+          healthButtons.push(
+            `<button type="button" class="health-pill-btn" onclick="toggleLogHealthDetail('${detailId}')">🩺 ${escapeHtml(catName)} (${syms.length}) ▾</button>`
+          );
+          healthDrawers.push(
+            `<div id="${detailId}" class="health-detail-box"><strong>${escapeHtml(catName)}:</strong> ${syms.map(s => `<span class="health-sym-tag">${escapeHtml(s)}</span>`).join('')}</div>`
+          );
+        });
+
+        const healthSectionHtml = healthButtons.length > 0
+          ? `<div class="health-toggle-row">${healthButtons.join('')}</div>${healthDrawers.join('')}`
+          : '';
+
+        const leftoverSummary = (log.areas || []).map(a => `${escapeHtml(a.areaName)} ${escapeHtml(a.leftover)}`).join(' / ');
+        const noteHtml = log.note ? `<div class="note-box">💬 <strong>備考:</strong> ${escapeHtml(log.note)}</div>` : '';
+
+        const isOwner = currentUserName !== '担当者' && log.user === currentUserName;
         const pageIdsJson = JSON.stringify((log.areas || []).map(a => a.pageId));
         const healthPageIdsJson = JSON.stringify(log.healthPageIds || []);
+        const actionBtnHtml = isOwner
+          ? `<button type="button" class="delete-btn" onclick='deleteLog(${pageIdsJson}, ${healthPageIdsJson})'>🗑️ 削除</button>`
+          : '';
 
         return `
           <div class="log-card">
             <div class="log-header">
-              <span>🕒 ${escapeHtml(log.date)}</span>
-              <span>👤 ${escapeHtml(log.user)}</span>
+              <div class="log-header-left">
+                <span class="log-date">🕒 ${escapeHtml(log.date)}</span>
+                <span class="log-user">👤 ${escapeHtml(log.user)}</span>
+              </div>
+              <div class="log-header-right">${actionBtnHtml}</div>
             </div>
-            <div class="log-badges">${catsHtml}${healthHtml}</div>
-            <div class="log-sub">🥣 食べ残し: ${leftoverSummary || '-'}</div>
-            ${log.note ? `<div class="log-sub">📝 ${escapeHtml(log.note)}</div>` : ''}
-            ${photosHtml ? `<div class="log-photos">${photosHtml}</div>` : ''}
-            <div class="log-actions">
-              <button type="button" class="mini-btn del" onclick='deleteLog(${pageIdsJson}, ${healthPageIdsJson})'>🗑 削除</button>
-            </div>
+            ${photoHtml}
+            <div class="cats-badge-container">${catsHtml}</div>
+            ${healthSectionHtml}
+            <div class="detail-row">🥣 <strong>食べ残し:</strong> ${leftoverSummary || '-'}</div>
+            ${noteHtml}
           </div>
         `;
       }).join('');
     }
 
     async function deleteLog(pageIds, healthPageIds) {
-      if (!confirm('この記録をNotionから削除しますか？')) return;
+      if (!confirm('本当にこの報告を消去しますか？\n（Notionのデータベースからも消去されます）')) return;
       try {
         const res = await fetch(GAS_URL, {
           method: 'POST',
@@ -875,9 +1059,10 @@
         });
         const data = await res.json();
         if (!data.success) throw new Error(data.error || '削除失敗');
+        alert('🗑️ 報告を消去しました。');
         await loadMasterAndLogs();
       } catch (err) {
-        alert('削除エラー: ' + err.message);
+        alert('❌ 削除エラー: ' + err.message);
       }
     }
   </script>
