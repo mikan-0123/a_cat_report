@@ -576,15 +576,21 @@
       <div class="cleaning-grid" id="alertsToShareGroup"></div>
     </div>
 
-    <!-- 5. 餌やり日時（内蔵EXIF解析） -->
+    <!-- 5. 餌やり日時（A: クイックボタン + 内蔵EXIF解析） -->
     <div class="card">
       <div class="card-title">
         <span>🕒 餌やり日時</span>
         <span class="sub-hint">写真選択時に自動入力</span>
       </div>
+      <div class="pill-group" id="quickTimeGroup" style="margin-bottom:8px;">
+        <button type="button" class="pill-btn" data-offset="0" onclick="setQuickFeedingTime(0, this)">今</button>
+        <button type="button" class="pill-btn" data-offset="30" onclick="setQuickFeedingTime(30, this)">30分前</button>
+        <button type="button" class="pill-btn" data-offset="60" onclick="setQuickFeedingTime(60, this)">1時間前</button>
+        <button type="button" class="pill-btn" data-offset="120" onclick="setQuickFeedingTime(120, this)">2時間前</button>
+      </div>
       <div class="datetime-row">
         <input type="datetime-local" id="feedingDateTimeInput" onchange="onFeedingTimeManualChange()">
-        <button type="button" class="now-btn" onclick="setFeedingTimeNow()">現在時刻</button>
+        <button type="button" class="now-btn" onclick="setQuickFeedingTime(0)">現在時刻</button>
       </div>
       <div id="feedingTimeHint" class="time-hint"></div>
     </div>
@@ -744,7 +750,7 @@
       }
     }
 
-    // ==================== 内蔵 EXIF日時抽出・時刻ユーティリティ ====================
+    // ==================== 内蔵 EXIF日時抽出・クイック時刻ユーティリティ ====================
     function toLocalDatetimeInputValue(dateObj) {
       if (!dateObj || isNaN(dateObj.getTime())) return '';
       const pad = n => String(n).padStart(2, '0');
@@ -761,9 +767,31 @@
       return localVal.replace('T', ' ').replace(/-/g, '/');
     }
 
+    function clearQuickTimeActive() {
+      document.querySelectorAll('#quickTimeGroup .pill-btn').forEach(btn => {
+        btn.classList.remove('active');
+      });
+    }
+
+    function setQuickFeedingTime(minutesAgo, clickedBtn) {
+      const target = new Date(Date.now() - minutesAgo * 60 * 1000);
+      document.getElementById('feedingDateTimeInput').value = toLocalDatetimeInputValue(target);
+      feedingTimeManuallySet = true;
+
+      clearQuickTimeActive();
+      const btn = clickedBtn || document.querySelector(`#quickTimeGroup .pill-btn[data-offset="${minutesAgo}"]`);
+      if (btn) btn.classList.add('active');
+
+      const labelMap = { 0: '今（現在時刻）', 30: '30分前', 60: '1時間前', 120: '2時間前' };
+      const hintEl = document.getElementById('feedingTimeHint');
+      hintEl.style.display = 'block';
+      hintEl.innerText = `🕒 ${labelMap[minutesAgo] || `${minutesAgo}分前`}をセットしました`;
+    }
+
     function onFeedingTimeManualChange() {
       const val = document.getElementById('feedingDateTimeInput').value;
       feedingTimeManuallySet = !!val;
+      clearQuickTimeActive();
       const hintEl = document.getElementById('feedingTimeHint');
       if (!val) {
         hintEl.style.display = 'none';
@@ -771,14 +799,6 @@
         hintEl.style.display = 'block';
         hintEl.innerText = '✏️ 手動設定済み';
       }
-    }
-
-    function setFeedingTimeNow() {
-      document.getElementById('feedingDateTimeInput').value = toLocalDatetimeInputValue(new Date());
-      feedingTimeManuallySet = true;
-      const hintEl = document.getElementById('feedingTimeHint');
-      hintEl.style.display = 'block';
-      hintEl.innerText = '🕒 現在時刻をセットしました';
     }
 
     async function extractPhotoDate(file) {
@@ -965,6 +985,7 @@
         const extracted = await extractPhotoDate(files[0]);
         if (extracted && extracted.date && !isNaN(extracted.date.getTime())) {
           feedingInput.value = toLocalDatetimeInputValue(extracted.date);
+          clearQuickTimeActive();
           const hintEl = document.getElementById('feedingTimeHint');
           hintEl.style.display = 'block';
           hintEl.innerText = `📷 写真の${extracted.source}から自動入力しました`;
@@ -1287,6 +1308,7 @@
         renderAlertsToShareChips();
         document.getElementById('noteInput').value = '';
         document.getElementById('feedingDateTimeInput').value = '';
+        clearQuickTimeActive();
         document.getElementById('feedingTimeHint').style.display = 'none';
         feedingTimeManuallySet = false;
 
