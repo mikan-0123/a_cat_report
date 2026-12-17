@@ -241,6 +241,15 @@
       color: transparent;
       flex-shrink: 0;
     }
+    .cat-thumb {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #eee;
+      border: 1px solid #e0e0e0;
+    }
     .cat-row.seen .cat-check-circle { background: var(--orange); border-color: var(--orange); color: #fff; }
     .cat-name-wrap { display: flex; flex-direction: column; gap: 2px; }
     .cat-name { font-size: 0.95rem; font-weight: bold; }
@@ -547,7 +556,7 @@
       <div class="loading">⏳ エリア・猫マスタを読み込み中...</div>
     </div>
 
-    <!-- 2. 統一された「会えた猫」＋「体調が気になる」 -->
+    <!-- 2. 統一された「会えた猫」＋「体調が気になる」（32×32サムネ付き） -->
     <div class="card">
       <div class="card-title">
         <span>🐱 会えた猫・体調チェック</span>
@@ -1091,7 +1100,7 @@
       return canvas.toDataURL('image/jpeg', 0.75);
     }
 
-    // ==================== 2. 統一「会えた猫」＆体調チェック描画 ====================
+    // ==================== 2. 統一「会えた猫」＆体調チェック描画（サムネ付き） ====================
     function renderUnifiedCats() {
       const container = document.getElementById('unifiedCatsContainer');
       container.innerHTML = masterCats.map(cat => {
@@ -1099,6 +1108,10 @@
         const selectedSymptoms = healthConcerns[cat.id] || new Set();
         const isDrawerOpen = openConcernCats.has(cat.id) || selectedSymptoms.size > 0;
         const prevAlert = activeHealthAlerts[cat.name];
+
+        const thumbHtml = cat.photo
+          ? `<img class="cat-thumb" src="${escapeHtml(cat.photo)}" loading="lazy" alt="${escapeHtml(cat.name)}" onerror="this.style.display='none'">`
+          : '';
 
         const prevBadgeHtml = prevAlert
           ? `<span class="prev-alert-badge">前回: ${escapeHtml(prevAlert.symptoms.join('・'))} (${escapeHtml(prevAlert.date)})</span>`
@@ -1114,6 +1127,7 @@
             <div class="cat-row-main">
               <div class="cat-select-area" onclick="toggleCatSeen('${cat.id}')">
                 <div class="cat-check-circle">✓</div>
+                ${thumbHtml}
                 <div class="cat-name-wrap">
                   <span class="cat-name">${escapeHtml(cat.name)}</span>
                   ${prevBadgeHtml}
@@ -1556,6 +1570,10 @@
         const selectedSymptoms = editHealthConcerns[cat.id] || new Set();
         const isDrawerOpen = editOpenConcernCats.has(cat.id) || selectedSymptoms.size > 0;
 
+        const thumbHtml = cat.photo
+          ? `<img class="cat-thumb" src="${escapeHtml(cat.photo)}" loading="lazy" alt="${escapeHtml(cat.name)}" onerror="this.style.display='none'">`
+          : '';
+
         const symptomsHtml = SYMPTOM_OPTIONS.map(sym => {
           const isSel = selectedSymptoms.has(sym);
           return `<button type="button" class="symptom-chip ${isSel ? 'selected' : ''}" onclick="toggleEditSymptom('${cat.id}', '${sym}')">${sym}</button>`;
@@ -1566,6 +1584,7 @@
             <div class="cat-row-main">
               <div class="cat-select-area" onclick="toggleEditCatSeen('${cat.id}')">
                 <div class="cat-check-circle">✓</div>
+                ${thumbHtml}
                 <span class="cat-name">${escapeHtml(cat.name)}</span>
               </div>
               <button type="button" class="concern-toggle-btn ${isDrawerOpen ? 'active' : ''}" onclick="toggleEditConcernDrawer('${cat.id}')">
