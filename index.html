@@ -64,7 +64,38 @@
       justify-content: space-between;
       gap: 6px;
     }
+    .card-title.collapsed {
+      margin-bottom: 0;
+      border-bottom: none;
+      padding-bottom: 0;
+    }
     .sub-hint { font-size: 0.78rem; color: #666; font-weight: normal; }
+
+    /* トグルスイッチ（見回った場所） */
+    .switch-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      color: #555;
+      font-weight: bold;
+    }
+    .switch { position: relative; display: inline-block; width: 46px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background-color: #ccc; transition: .2s; border-radius: 26px;
+    }
+    .slider:before {
+      position: absolute; content: "";
+      height: 18px; width: 18px; left: 4px; bottom: 4px;
+      background-color: white; transition: .2s; border-radius: 50%;
+    }
+    input:checked + .slider { background-color: var(--line-green); }
+    input:checked + .slider:before { transform: translateX(20px); }
+
+    .area-body { margin-top: 12px; }
 
     /* ワンタップ複数枚写真選択ボタン＆結合プレビュー */
     .photo-picker-btn {
@@ -112,7 +143,7 @@
     }
     .collage-hint { font-size: 0.75rem; color: #777; margin-top: 4px; }
 
-    /* 食べ残し4択ピル＆清掃チップ */
+    /* 食べ残し4択ピル＆清掃チップ＆知らせたいこと */
     .leftover-label {
       font-size: 0.85rem;
       font-weight: bold;
@@ -157,6 +188,21 @@
       background: #e3f2fd;
       border-color: var(--primary);
       color: var(--primary);
+    }
+    .alert-chip {
+      padding: 7px 11px;
+      border: 1.5px solid #cfd8dc;
+      border-radius: 18px;
+      background: #fff;
+      color: #455a64;
+      font-size: 0.8rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .alert-chip.active {
+      background: var(--orange-bg);
+      border-color: var(--orange);
+      color: #e65100;
     }
 
     /* 統一された「会えた猫」リスト */
@@ -380,6 +426,15 @@
       border-radius: 6px;
       border: 1px solid #ffe082;
     }
+    .unknown-badge {
+      font-size: 0.75rem;
+      background: #ede7f6;
+      color: #5e35b1;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid #d1c4e9;
+      font-weight: bold;
+    }
 
     /* 履歴内の折りたたみ式体調ボタン */
     .health-toggle-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
@@ -466,8 +521,10 @@
     .edit-area-title {
       font-weight: bold;
       font-size: 0.92rem;
-      margin-bottom: 8px;
       color: var(--primary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
     .field-label {
       display: block;
@@ -485,7 +542,7 @@
       <span class="reporter-name" id="userNameDisplay">取得中...</span>
     </div>
 
-    <!-- 1. 動的エリアカード（写真・食べ残し・清掃/片付け） -->
+    <!-- 1. 動的エリアカード（B: 見回ったスイッチ + 写真・食べ残し・清掃/片付け） -->
     <div id="dynamicAreasContainer">
       <div class="loading">⏳ エリア・猫マスタを読み込み中...</div>
     </div>
@@ -501,7 +558,25 @@
       </div>
     </div>
 
-    <!-- 3. 餌やり日時（内蔵EXIF解析） -->
+    <!-- 3. 見慣れない猫（E） -->
+    <div class="card">
+      <div class="card-title">
+        <span>❓ 見慣れない猫</span>
+        <span class="sub-hint">はじめは0（写っていれば写真に）</span>
+      </div>
+      <div class="pill-group" id="unknownCatGroup"></div>
+    </div>
+
+    <!-- 4. 知らせたいこと（H） -->
+    <div class="card">
+      <div class="card-title">
+        <span>📢 知らせたいこと</span>
+        <span class="sub-hint">あったときだけ選択</span>
+      </div>
+      <div class="cleaning-grid" id="alertsToShareGroup"></div>
+    </div>
+
+    <!-- 5. 餌やり日時（内蔵EXIF解析） -->
     <div class="card">
       <div class="card-title">
         <span>🕒 餌やり日時</span>
@@ -514,13 +589,13 @@
       <div id="feedingTimeHint" class="time-hint"></div>
     </div>
 
-    <!-- 4. 備考 -->
+    <!-- 6. 備考 -->
     <div class="card">
       <div class="card-title">
         <span>📝 備考</span>
-        <span class="sub-hint">気になる症状の詳細など</span>
+        <span class="sub-hint">症状や知らせたいことの詳細など</span>
       </div>
-      <textarea id="noteInput" placeholder="例：はいちゃんの右目が少し赤い。前回よりは良さそう。"></textarea>
+      <textarea id="noteInput" placeholder="例：はいちゃんの右目が少し赤い。置き餌がベンチ下にあった。"></textarea>
     </div>
 
     <button id="submitBtn" class="submit-btn" onclick="submitReport()" disabled>📝 この内容でNotionに登録</button>
@@ -545,6 +620,10 @@
       <div id="editDynamicAreasContainer"></div>
       <label class="field-label">🐱 会えた猫・体調チェック</label>
       <div id="editCatsContainer"></div>
+      <label class="field-label">❓ 見慣れない猫</label>
+      <div class="pill-group" id="editUnknownCatGroup"></div>
+      <label class="field-label">📢 知らせたいこと</label>
+      <div class="cleaning-grid" id="editAlertsToShareGroup"></div>
       <label class="field-label">🕒 餌やり日時</label>
       <input type="datetime-local" id="editFeedingDateTime">
       <label class="field-label">📝 備考</label>
@@ -562,6 +641,13 @@
 
     const LEFTOVER_OPTIONS = ['未確認', 'なし', '少し', '多い'];
     const CLEANING_OPTIONS = ['トイレ掃除', '食器と食べ残しの片付け', '周辺の清掃'];
+    const UNKNOWN_CAT_OPTIONS = [
+      { value: 0, label: '0' },
+      { value: 1, label: '1' },
+      { value: 2, label: '2' },
+      { value: 3, label: '3以上' }
+    ];
+    const ALERT_OPTIONS = ['置き餌やばらまき', '人とのやりとり', '猫のけんか', 'その他'];
     const SYMPTOM_OPTIONS = [
       '目',
       '鼻水・くしゃみ',
@@ -581,25 +667,33 @@
     let recentLogs = [];
     let activeHealthAlerts = {};
 
+    const areaVisited = {};      // { [areaId]: boolean }
     const areaPhotosBase64 = {};
     const areaPhotoCounts = {};
     const areaLeftovers = {};
-    const areaCleanings = {}; // { [areaId]: Set<string> }
+    const areaCleanings = {};    // { [areaId]: Set<string> }
     const seenCats = new Set();
     const healthConcerns = {};
     const openConcernCats = new Set();
+    let unknownCatCount = 0;
+    const alertsToShare = new Set();
     let feedingTimeManuallySet = false;
 
     // 編集モーダル用の状態
     let currentEditSession = null;
+    let editAreaVisited = {};
     let editAreaLeftovers = {};
     let editAreaCleanings = {};
     let editSeenCats = new Set();
     let editHealthConcerns = {};
     let editOpenConcernCats = new Set();
+    let editUnknownCatCount = 0;
+    let editAlertsToShare = new Set();
 
     // 並列起動：LIFF初期化とGASデータ取得を同時実行
     window.addEventListener('DOMContentLoaded', () => {
+      renderUnknownCatPills();
+      renderAlertsToShareChips();
       Promise.allSettled([initLiff(), loadMasterAndLogs()]);
     });
 
@@ -634,6 +728,9 @@
         activeHealthAlerts = data.activeHealthAlerts || {};
 
         masterAreas.forEach(a => {
+          if (typeof areaVisited[a.id] !== 'boolean') {
+            areaVisited[a.id] = false;
+          }
           if (!areaLeftovers[a.id]) areaLeftovers[a.id] = '未確認';
           if (!areaCleanings[a.id]) areaCleanings[a.id] = new Set();
         });
@@ -773,7 +870,7 @@
       document.getElementById('imageModal').style.display = 'none';
     }
 
-    // ==================== 1. エリアカード描画（写真・食べ残し・清掃/片付け） ====================
+    // ==================== 1. エリアカード描画（B: 見回ったスイッチ + 写真・食べ残し・清掃） ====================
     function renderAreas() {
       const container = document.getElementById('dynamicAreasContainer');
       if (!masterAreas.length) {
@@ -782,6 +879,7 @@
       }
 
       container.innerHTML = masterAreas.map(area => {
+        const isVisited = !!areaVisited[area.id];
         const icon = area.name.includes('教育') ? '🏫' : (area.name.includes('デッキ') ? '🏡' : '📍');
         const combinedSrc = areaPhotosBase64[area.id] || '';
         const count = areaPhotoCounts[area.id] || 0;
@@ -799,12 +897,8 @@
           return `<button type="button" class="cleaning-chip ${isSel ? 'active' : ''}" onclick="toggleCleaning('${area.id}', '${opt}')">${isSel ? '✓ ' : ''}${opt}</button>`;
         }).join('');
 
-        return `
-          <div class="card">
-            <div class="card-title">
-              <span>${icon} ${escapeHtml(area.name)}エリア</span>
-              <span class="sub-hint">写真最大6枚・自動結合</span>
-            </div>
+        const bodyHtml = isVisited ? `
+          <div class="area-body">
             <label class="photo-picker-btn">
               <span>📷 写真を選択 / 撮影（最大6枚）</span>
               <input type="file" accept="image/*" multiple style="display:none;" onchange="handleProcessImages(this, '${area.id}')">
@@ -819,8 +913,29 @@
             <div class="leftover-label">🧹 清掃・片付け（複数選択可）</div>
             <div class="cleaning-grid">${cleaningHtml}</div>
           </div>
+        ` : '';
+
+        return `
+          <div class="card">
+            <div class="card-title ${isVisited ? '' : 'collapsed'}">
+              <span>${icon} ${escapeHtml(area.name)}${area.name === 'その他' ? 'の場所' : 'エリア'}</span>
+              <div class="switch-wrap">
+                <span>${isVisited ? '見回った' : '未巡回'}</span>
+                <label class="switch">
+                  <input type="checkbox" ${isVisited ? 'checked' : ''} onchange="toggleAreaVisited('${area.id}', this.checked)">
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+            ${bodyHtml}
+          </div>
         `;
       }).join('');
+    }
+
+    function toggleAreaVisited(areaId, checked) {
+      areaVisited[areaId] = !!checked;
+      renderAreas();
     }
 
     function setLeftover(areaId, val) {
@@ -1024,7 +1139,35 @@
       renderUnifiedCats();
     }
 
-    // ==================== 3. 送信処理（Notion 3テーブル保存＋LINEチャット自動送信） ====================
+    // ==================== 3. 見慣れない猫（E）＆知らせたいこと（H） ====================
+    function renderUnknownCatPills() {
+      const container = document.getElementById('unknownCatGroup');
+      container.innerHTML = UNKNOWN_CAT_OPTIONS.map(opt => {
+        const isActive = unknownCatCount === opt.value;
+        return `<button type="button" class="pill-btn ${isActive ? 'active' : ''}" onclick="setUnknownCatCount(${opt.value})">${opt.label}</button>`;
+      }).join('');
+    }
+
+    function setUnknownCatCount(val) {
+      unknownCatCount = val;
+      renderUnknownCatPills();
+    }
+
+    function renderAlertsToShareChips() {
+      const container = document.getElementById('alertsToShareGroup');
+      container.innerHTML = ALERT_OPTIONS.map(opt => {
+        const isSel = alertsToShare.has(opt);
+        return `<button type="button" class="alert-chip ${isSel ? 'active' : ''}" onclick="toggleAlertToShare('${opt}')">${isSel ? '✓ ' : ''}${opt}</button>`;
+      }).join('');
+    }
+
+    function toggleAlertToShare(val) {
+      if (alertsToShare.has(val)) alertsToShare.delete(val);
+      else alertsToShare.add(val);
+      renderAlertsToShareChips();
+    }
+
+    // ==================== 4. 送信処理（Notion 3テーブル保存＋LINEチャット自動送信） ====================
     async function submitReport() {
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
@@ -1036,10 +1179,12 @@
       try {
         const areasPayload = {};
         masterAreas.forEach(area => {
+          const visited = !!areaVisited[area.id];
           areasPayload[area.id] = {
-            leftover: areaLeftovers[area.id] || '未確認',
-            cleaning: Array.from(areaCleanings[area.id] || []),
-            photoBase64: areaPhotosBase64[area.id] || ''
+            visited: visited,
+            leftover: visited ? (areaLeftovers[area.id] || '未確認') : '未確認',
+            cleaning: visited ? Array.from(areaCleanings[area.id] || []) : [],
+            photoBase64: visited ? (areaPhotosBase64[area.id] || '') : ''
           };
         });
 
@@ -1058,6 +1203,7 @@
         const confirmedNames = checkedCatIds
           .map(id => masterCats.find(c => c.id === id)?.name)
           .filter(Boolean);
+        const alertsArr = Array.from(alertsToShare);
 
         const payload = {
           userName: currentUserName,
@@ -1066,6 +1212,8 @@
             areas: areasPayload,
             checkedCatIds: checkedCatIds,
             healthConcerns: healthPayload,
+            unknownCatCount: unknownCatCount,
+            alertsToShare: alertsArr,
             noteText: noteText
           }
         };
@@ -1084,20 +1232,26 @@
             ? formatDisplayFeedingTime(feedingLocalVal)
             : formatDisplayFeedingTime(toLocalDatetimeInputValue(new Date()));
 
-          const areaLines = masterAreas.map(a => {
-            const cleans = Array.from(areaCleanings[a.id] || []);
-            const cleanStr = cleans.length > 0 ? ` / 清掃: ${cleans.join('・')}` : '';
-            return `📍 ${a.name} 食べ残し: ${areaLeftovers[a.id] || '未確認'}${cleanStr}`;
-          });
+          const areaLines = masterAreas
+            .filter(a => !!areaVisited[a.id])
+            .map(a => {
+              const cleans = Array.from(areaCleanings[a.id] || []);
+              const cleanStr = cleans.length > 0 ? ` / 清掃: ${cleans.join('・')}` : '';
+              return `📍 ${a.name} 食べ残し: ${areaLeftovers[a.id] || '未確認'}${cleanStr}`;
+            });
+
+          const unknownLabel = unknownCatCount >= 3 ? '3以上' : String(unknownCatCount);
 
           const fullMessageText = [
             `🐾 【餌やり報告】`,
             `🕒 日時: ${feedingDisplay}`,
             `👤 担当: ${currentUserName}`,
             `--------------------`,
-            ...areaLines,
+            ...(areaLines.length > 0 ? areaLines : ['📍 見回った場所: なし']),
             `🐈 確認: ${catStr}`,
+            unknownCatCount > 0 ? `❓ 見慣れない猫: ${unknownLabel}` : null,
             healthSummaryLines.length > 0 ? `🩺 気になる猫: ${healthSummaryLines.join(' / ')}` : null,
+            alertsArr.length > 0 ? `📢 知らせたいこと: ${alertsArr.join('・')}` : null,
             noteText ? `📝 備考: ${noteText}` : null
           ].filter(Boolean).join('\n');
 
@@ -1118,6 +1272,7 @@
 
         alert('🐾 Notionに保存しました！');
         masterAreas.forEach(a => {
+          areaVisited[a.id] = false;
           delete areaPhotosBase64[a.id];
           delete areaPhotoCounts[a.id];
           areaLeftovers[a.id] = '未確認';
@@ -1126,6 +1281,10 @@
         seenCats.clear();
         openConcernCats.clear();
         Object.keys(healthConcerns).forEach(k => delete healthConcerns[k]);
+        unknownCatCount = 0;
+        alertsToShare.clear();
+        renderUnknownCatPills();
+        renderAlertsToShareChips();
         document.getElementById('noteInput').value = '';
         document.getElementById('feedingDateTimeInput').value = '';
         document.getElementById('feedingTimeHint').style.display = 'none';
@@ -1140,7 +1299,7 @@
       }
     }
 
-    // ==================== 4. 履歴表示（編集・削除＋猫ごとの折りたたみ体調ボタン） ====================
+    // ==================== 5. 履歴表示（編集・削除＋猫ごとの折りたたみ体調ボタン） ====================
     function toggleLogHealthDetail(detailId) {
       const el = document.getElementById(detailId);
       if (el) el.classList.toggle('open');
@@ -1169,8 +1328,13 @@
           </div>
         ` : '';
 
-        const catsHtml = (log.cats || []).length > 0
-          ? log.cats.map(c => `<span class="cat-badge">🐱 ${escapeHtml(c)}</span>`).join('')
+        const catBadges = (log.cats || []).map(c => `<span class="cat-badge">🐱 ${escapeHtml(c)}</span>`);
+        if (log.unknownCatCount > 0) {
+          const uLabel = log.unknownCatCount >= 3 ? '3以上' : log.unknownCatCount;
+          catBadges.push(`<span class="unknown-badge">❓ 見慣れない猫: ${uLabel}</span>`);
+        }
+        const catsHtml = catBadges.length > 0
+          ? catBadges.join('')
           : '<span style="font-size:0.75rem; color:#999;">確認猫なし</span>';
 
         const healthButtons = [];
@@ -1199,6 +1363,9 @@
           .filter(a => Array.isArray(a.cleaning) && a.cleaning.length > 0)
           .map(a => `${escapeHtml(a.areaName)}: ${a.cleaning.map(c => escapeHtml(c)).join('・')}`)
           .join(' / ');
+        const alertsSummary = (log.alertsToShare || []).length > 0
+          ? log.alertsToShare.map(a => escapeHtml(a)).join('・')
+          : '';
 
         const noteHtml = log.note ? `<div class="note-box">💬 <strong>備考:</strong> ${escapeHtml(log.note)}</div>` : '';
 
@@ -1223,24 +1390,27 @@
             ${photoHtml}
             <div class="cats-badge-container">${catsHtml}</div>
             ${healthSectionHtml}
-            <div class="detail-row">🥣 <strong>食べ残し:</strong> ${leftoverSummary || '-'}</div>
+            ${leftoverSummary ? `<div class="detail-row">🥣 <strong>食べ残し:</strong> ${leftoverSummary}</div>` : ''}
             ${cleaningSummary ? `<div class="detail-row">🧹 <strong>清掃・片付け:</strong> ${cleaningSummary}</div>` : ''}
+            ${alertsSummary ? `<div class="detail-row">📢 <strong>知らせたいこと:</strong> ${alertsSummary}</div>` : ''}
             ${noteHtml}
           </div>
         `;
       }).join('');
     }
 
-    // ==================== 5. 編集モーダル処理 ====================
+    // ==================== 6. 編集モーダル処理 ====================
     function openEditModal(sessionId) {
       const session = recentLogs.find(s => s.sessionId === sessionId);
       if (!session) return;
       currentEditSession = session;
 
+      editAreaVisited = {};
       editAreaLeftovers = {};
       editAreaCleanings = {};
       masterAreas.forEach(a => {
         const existing = (session.areas || []).find(item => item.areaId === a.id);
+        editAreaVisited[a.id] = !!existing;
         editAreaLeftovers[a.id] = existing ? (existing.leftover || '未確認') : '未確認';
         editAreaCleanings[a.id] = new Set(existing && Array.isArray(existing.cleaning) ? existing.cleaning : []);
       });
@@ -1254,8 +1424,14 @@
         editOpenConcernCats.add(hr.catId);
       });
 
+      editUnknownCatCount = Number(session.unknownCatCount) || 0;
+      if (editUnknownCatCount > 3) editUnknownCatCount = 3;
+      editAlertsToShare = new Set(Array.isArray(session.alertsToShare) ? session.alertsToShare : []);
+
       renderEditAreas();
       renderEditCats();
+      renderEditUnknownCatPills();
+      renderEditAlertsToShareChips();
 
       document.getElementById('editFeedingDateTime').value = session.feedingIsoDate
         ? toLocalDatetimeInputValue(new Date(session.feedingIsoDate))
@@ -1267,6 +1443,7 @@
     function renderEditAreas() {
       const container = document.getElementById('editDynamicAreasContainer');
       container.innerHTML = masterAreas.map(area => {
+        const isVisited = !!editAreaVisited[area.id];
         const cur = editAreaLeftovers[area.id] || '未確認';
         const curClean = editAreaCleanings[area.id] || new Set();
 
@@ -1281,16 +1458,34 @@
           return `<button type="button" class="cleaning-chip ${isSel ? 'active' : ''}" onclick="toggleEditCleaning('${area.id}', '${opt}')">${isSel ? '✓ ' : ''}${opt}</button>`;
         }).join('');
 
+        const bodyHtml = isVisited ? `
+          <div class="leftover-label">食べ残し</div>
+          <div class="pill-group">${pillsHtml}</div>
+          <div class="leftover-label">清掃・片付け</div>
+          <div class="cleaning-grid">${cleaningHtml}</div>
+        ` : '';
+
         return `
           <div class="edit-area-section">
-            <div class="edit-area-title">📍 ${escapeHtml(area.name)}</div>
-            <div class="leftover-label" style="margin-top:0;">食べ残し</div>
-            <div class="pill-group">${pillsHtml}</div>
-            <div class="leftover-label">清掃・片付け</div>
-            <div class="cleaning-grid">${cleaningHtml}</div>
+            <div class="edit-area-title">
+              <span>📍 ${escapeHtml(area.name)}</span>
+              <div class="switch-wrap">
+                <span>${isVisited ? '見回った' : '未巡回'}</span>
+                <label class="switch">
+                  <input type="checkbox" ${isVisited ? 'checked' : ''} onchange="toggleEditAreaVisited('${area.id}', this.checked)">
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+            ${bodyHtml}
           </div>
         `;
       }).join('');
+    }
+
+    function toggleEditAreaVisited(areaId, checked) {
+      editAreaVisited[areaId] = !!checked;
+      renderEditAreas();
     }
 
     function setEditLeftover(areaId, val) {
@@ -1303,6 +1498,33 @@
       if (editAreaCleanings[areaId].has(val)) editAreaCleanings[areaId].delete(val);
       else editAreaCleanings[areaId].add(val);
       renderEditAreas();
+    }
+
+    function renderEditUnknownCatPills() {
+      const container = document.getElementById('editUnknownCatGroup');
+      container.innerHTML = UNKNOWN_CAT_OPTIONS.map(opt => {
+        const isActive = editUnknownCatCount === opt.value;
+        return `<button type="button" class="pill-btn ${isActive ? 'active' : ''}" onclick="setEditUnknownCatCount(${opt.value})">${opt.label}</button>`;
+      }).join('');
+    }
+
+    function setEditUnknownCatCount(val) {
+      editUnknownCatCount = val;
+      renderEditUnknownCatPills();
+    }
+
+    function renderEditAlertsToShareChips() {
+      const container = document.getElementById('editAlertsToShareGroup');
+      container.innerHTML = ALERT_OPTIONS.map(opt => {
+        const isSel = editAlertsToShare.has(opt);
+        return `<button type="button" class="alert-chip ${isSel ? 'active' : ''}" onclick="toggleEditAlertToShare('${opt}')">${isSel ? '✓ ' : ''}${opt}</button>`;
+      }).join('');
+    }
+
+    function toggleEditAlertToShare(val) {
+      if (editAlertsToShare.has(val)) editAlertsToShare.delete(val);
+      else editAlertsToShare.add(val);
+      renderEditAlertsToShareChips();
     }
 
     function renderEditCats() {
@@ -1385,6 +1607,7 @@
           pageId: existing ? existing.pageId : null,
           areaId: area.id,
           areaName: area.name,
+          visited: !!editAreaVisited[area.id],
           leftover: editAreaLeftovers[area.id] || '未確認',
           cleaning: Array.from(editAreaCleanings[area.id] || [])
         };
@@ -1411,6 +1634,8 @@
             checkedCatIds: Array.from(editSeenCats),
             healthConcerns: healthPayload,
             oldHealthPageIds: currentEditSession.healthPageIds || [],
+            unknownCatCount: editUnknownCatCount,
+            alertsToShare: Array.from(editAlertsToShare),
             noteText: document.getElementById('editNote').value.trim()
           })
         });
