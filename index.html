@@ -225,7 +225,7 @@
       font-weight: bold;
     }
 
-    /* 日時＆備考（index_2.html スタイル） */
+    /* 日時＆備考 */
     .datetime-row { display: flex; gap: 8px; align-items: center; }
     .now-btn {
       padding: 10px 12px;
@@ -265,7 +265,7 @@
     }
     .submit-btn:disabled { background: #aaa; box-shadow: none; cursor: not-allowed; }
 
-    /* セクション区切り＆直近の活動記録（index_2.html スタイル） */
+    /* セクション区切り＆直近の活動記録 */
     .section-divider { margin: 32px 0 16px 0; text-align: center; position: relative; }
     .section-divider::before {
       content: "";
@@ -311,6 +311,16 @@
       padding: 3px 8px;
       border-radius: 12px;
       font-weight: 500;
+    }
+    .edit-btn {
+      background: #e3f2fd;
+      color: #1976d2;
+      border: 1px solid #bbdefb;
+      border-radius: 6px;
+      padding: 3px 8px;
+      font-size: 0.75rem;
+      font-weight: bold;
+      cursor: pointer;
     }
     .delete-btn {
       background: #ffebee;
@@ -396,7 +406,7 @@
       border-radius: 0 6px 6px 0;
     }
 
-    /* 画像拡大モーダル */
+    /* 画像拡大モーダル & 編集モーダル */
     .modal {
       display: none;
       position: fixed;
@@ -408,6 +418,43 @@
       align-items: center;
     }
     .modal img { max-width: 92%; max-height: 88%; border-radius: 8px; }
+
+    .edit-modal-content {
+      background: var(--card);
+      width: 92%;
+      max-width: 460px;
+      max-height: 88vh;
+      overflow-y: auto;
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .edit-modal-header {
+      font-size: 1.05rem;
+      font-weight: bold;
+      margin-bottom: 14px;
+      border-bottom: 2px solid var(--primary);
+      padding-bottom: 8px;
+    }
+    .edit-area-section {
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      background: #fafafa;
+    }
+    .edit-area-title {
+      font-weight: bold;
+      font-size: 0.92rem;
+      margin-bottom: 8px;
+      color: var(--primary);
+    }
+    .field-label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: bold;
+      color: #555;
+      margin: 10px 0 6px;
+    }
   </style>
 </head>
 <body>
@@ -433,7 +480,7 @@
       </div>
     </div>
 
-    <!-- 3. 餌やり日時（index_2.html 内蔵EXIF解析） -->
+    <!-- 3. 餌やり日時（内蔵EXIF解析） -->
     <div class="card">
       <div class="card-title">
         <span>🕒 餌やり日時</span>
@@ -470,6 +517,24 @@
     <img id="modalImg" src="" alt="拡大写真">
   </div>
 
+  <!-- 編集モーダル -->
+  <div id="editModal" class="modal">
+    <div class="edit-modal-content">
+      <div class="edit-modal-header">✏️ 報告の編集</div>
+      <div id="editDynamicAreasContainer"></div>
+      <label class="field-label">🐱 会えた猫・体調チェック</label>
+      <div id="editCatsContainer"></div>
+      <label class="field-label">🕒 餌やり日時</label>
+      <input type="datetime-local" id="editFeedingDateTime">
+      <label class="field-label">📝 備考</label>
+      <textarea id="editNote" placeholder="特記事項"></textarea>
+      <div style="display:flex; gap:10px; margin-top:16px;">
+        <button type="button" class="submit-btn" style="background:#757575; margin-top:0;" onclick="closeEditModal()">キャンセル</button>
+        <button type="button" class="submit-btn" id="editSubmitBtn" style="margin-top:0;" onclick="submitEdit()">💾 保存</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const LIFF_ID = '2013161065-dPTyrtkE';
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbwtqtFA-YOWJ5wEEaKKIsQAhXdAXMiYmVPtmRWd3-JKG0FMEoIt4h9TcDpHl4IGjB95Wg/exec';
@@ -501,6 +566,13 @@
     const healthConcerns = {};
     const openConcernCats = new Set();
     let feedingTimeManuallySet = false;
+
+    // 編集モーダル用の状態
+    let currentEditSession = null;
+    let editAreaLeftovers = {};
+    let editSeenCats = new Set();
+    let editHealthConcerns = {};
+    let editOpenConcernCats = new Set();
 
     // 並列起動：LIFF初期化とGASデータ取得を同時実行
     window.addEventListener('DOMContentLoaded', () => {
@@ -550,11 +622,21 @@
       }
     }
 
-    // ==================== index_2.html 内蔵 EXIF日時抽出・時刻ユーティリティ ====================
+    // ==================== 内蔵 EXIF日時抽出・時刻ユーティリティ ====================
     function toLocalDatetimeInputValue(dateObj) {
       if (!dateObj || isNaN(dateObj.getTime())) return '';
       const pad = n => String(n).padStart(2, '0');
       return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())}T${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
+    }
+
+    function localInputToJstIso(localVal) {
+      if (!localVal) return null;
+      return localVal.length === 16 ? `${localVal}:00+09:00` : `${localVal}+09:00`;
+    }
+
+    function formatDisplayFeedingTime(localVal) {
+      if (!localVal) return '';
+      return localVal.replace('T', ' ').replace(/-/g, '/');
     }
 
     function onFeedingTimeManualChange() {
@@ -723,7 +805,6 @@
       const files = Array.from(input.files || []).slice(0, 6);
       if (!files.length) return;
 
-      // index_2.html と同様：未入力時のみ最初の写真から日時を自動反映
       const feedingInput = document.getElementById('feedingDateTimeInput');
       if (!feedingTimeManuallySet && !feedingInput.value) {
         const extracted = await extractPhotoDate(files[0]);
@@ -903,11 +984,14 @@
       renderUnifiedCats();
     }
 
-    // ==================== 3. 送信処理 ====================
+    // ==================== 3. 送信処理（Notion保存＋LINEチャット自動送信） ====================
     async function submitReport() {
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
       btn.innerText = '登録中...（送信中）';
+
+      const feedingLocalVal = document.getElementById('feedingDateTimeInput').value;
+      const noteText = document.getElementById('noteInput').value.trim();
 
       try {
         const areasPayload = {};
@@ -919,20 +1003,29 @@
         });
 
         const healthPayload = {};
+        const healthSummaryLines = [];
         Object.entries(healthConcerns).forEach(([catId, symSet]) => {
           if (symSet && symSet.size > 0) {
-            healthPayload[catId] = Array.from(symSet);
+            const arr = Array.from(symSet);
+            healthPayload[catId] = arr;
+            const catObj = masterCats.find(c => c.id === catId);
+            if (catObj) healthSummaryLines.push(`${catObj.name}: ${arr.join('・')}`);
           }
         });
+
+        const checkedCatIds = Array.from(seenCats);
+        const confirmedNames = checkedCatIds
+          .map(id => masterCats.find(c => c.id === id)?.name)
+          .filter(Boolean);
 
         const payload = {
           userName: currentUserName,
           formData: {
-            feedingTime: document.getElementById('feedingDateTimeInput').value,
+            feedingTime: feedingLocalVal,
             areas: areasPayload,
-            checkedCatIds: Array.from(seenCats),
+            checkedCatIds: checkedCatIds,
             healthConcerns: healthPayload,
-            noteText: document.getElementById('noteInput').value.trim()
+            noteText: noteText
           }
         };
 
@@ -942,6 +1035,41 @@
         });
         const result = await res.json();
         if (!result.success) throw new Error(result.error || '登録エラー');
+
+        if (typeof liff !== 'undefined' && liff.isInClient()) {
+          btn.innerText = 'チャットへ送信中...';
+          const catStr = confirmedNames.length > 0 ? confirmedNames.join('、') : 'なし';
+          const feedingDisplay = feedingLocalVal
+            ? formatDisplayFeedingTime(feedingLocalVal)
+            : formatDisplayFeedingTime(toLocalDatetimeInputValue(new Date()));
+
+          const areaLines = masterAreas.map(a => `📍 ${a.name} 食べ残し: ${areaLeftovers[a.id] || '未確認'}`);
+
+          const fullMessageText = [
+            `🐾 【餌やり報告】`,
+            `🕒 日時: ${feedingDisplay}`,
+            `👤 担当: ${currentUserName}`,
+            `--------------------`,
+            ...areaLines,
+            `🐈 確認: ${catStr}`,
+            healthSummaryLines.length > 0 ? `🩺 気になる猫: ${healthSummaryLines.join(' / ')}` : null,
+            noteText ? `📝 備考: ${noteText}` : null
+          ].filter(Boolean).join('\n');
+
+          const messagesToSend = [{ type: 'text', text: fullMessageText }];
+          (result.linePhotos || []).forEach(p => {
+            messagesToSend.push({
+              type: 'image',
+              originalContentUrl: p.url,
+              previewImageUrl: p.url
+            });
+          });
+
+          await liff.sendMessages(messagesToSend);
+          alert('🐾 報告と写真をチャットに送信しました！');
+          liff.closeWindow();
+          return;
+        }
 
         alert('🐾 Notionに保存しました！');
         masterAreas.forEach(a => {
@@ -966,7 +1094,7 @@
       }
     }
 
-    // ==================== 4. 履歴表示（index_2.html スタイル＋猫ごとの折りたたみ体調ボタン） ====================
+    // ==================== 4. 履歴表示（編集・削除＋猫ごとの折りたたみ体調ボタン） ====================
     function toggleLogHealthDetail(detailId) {
       const el = document.getElementById(detailId);
       if (el) el.classList.toggle('open');
@@ -999,7 +1127,6 @@
           ? log.cats.map(c => `<span class="cat-badge">🐱 ${escapeHtml(c)}</span>`).join('')
           : '<span style="font-size:0.75rem; color:#999;">確認猫なし</span>';
 
-        // 体調記録を猫ごとのコンパクトなボタン＋展開詳細に変換
         const healthButtons = [];
         const healthDrawers = [];
         (log.healthAlerts || []).forEach((entry, hIdx) => {
@@ -1028,7 +1155,8 @@
         const pageIdsJson = JSON.stringify((log.areas || []).map(a => a.pageId));
         const healthPageIdsJson = JSON.stringify(log.healthPageIds || []);
         const actionBtnHtml = isOwner
-          ? `<button type="button" class="delete-btn" onclick='deleteLog(${pageIdsJson}, ${healthPageIdsJson})'>🗑️ 削除</button>`
+          ? `<button type="button" class="edit-btn" onclick="openEditModal('${log.sessionId}')">✏️ 編集</button>
+             <button type="button" class="delete-btn" onclick='deleteLog(${pageIdsJson}, ${healthPageIdsJson})'>🗑️ 削除</button>`
           : '';
 
         return `
@@ -1048,6 +1176,181 @@
           </div>
         `;
       }).join('');
+    }
+
+    // ==================== 5. 編集モーダル処理 ====================
+    function openEditModal(sessionId) {
+      const session = recentLogs.find(s => s.sessionId === sessionId);
+      if (!session) return;
+      currentEditSession = session;
+
+      editAreaLeftovers = {};
+      masterAreas.forEach(a => {
+        const existing = (session.areas || []).find(item => item.areaId === a.id);
+        editAreaLeftovers[a.id] = existing ? (existing.leftover || '未確認') : '未確認';
+      });
+
+      editSeenCats = new Set(session.catIds || []);
+      editHealthConcerns = {};
+      editOpenConcernCats = new Set();
+      (session.healthRecords || []).forEach(hr => {
+        if (!hr.catId || !Array.isArray(hr.symptoms) || hr.symptoms.length === 0) return;
+        editHealthConcerns[hr.catId] = new Set(hr.symptoms);
+        editOpenConcernCats.add(hr.catId);
+      });
+
+      renderEditAreas();
+      renderEditCats();
+
+      document.getElementById('editFeedingDateTime').value = session.feedingIsoDate
+        ? toLocalDatetimeInputValue(new Date(session.feedingIsoDate))
+        : '';
+      document.getElementById('editNote').value = session.note || '';
+      document.getElementById('editModal').style.display = 'flex';
+    }
+
+    function renderEditAreas() {
+      const container = document.getElementById('editDynamicAreasContainer');
+      container.innerHTML = masterAreas.map(area => {
+        const cur = editAreaLeftovers[area.id] || '未確認';
+        const pillsHtml = LEFTOVER_OPTIONS.map(opt => {
+          const isActive = cur === opt;
+          const activeClass = isActive ? (opt === '多い' ? 'active-warn' : 'active') : '';
+          return `<button type="button" class="pill-btn ${activeClass}" onclick="setEditLeftover('${area.id}', '${opt}')">${opt}</button>`;
+        }).join('');
+
+        return `
+          <div class="edit-area-section">
+            <div class="edit-area-title">📍 ${escapeHtml(area.name)}（食べ残し）</div>
+            <div class="pill-group">${pillsHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setEditLeftover(areaId, val) {
+      editAreaLeftovers[areaId] = val;
+      renderEditAreas();
+    }
+
+    function renderEditCats() {
+      const container = document.getElementById('editCatsContainer');
+      container.innerHTML = masterCats.map(cat => {
+        const isSeen = editSeenCats.has(cat.id);
+        const selectedSymptoms = editHealthConcerns[cat.id] || new Set();
+        const isDrawerOpen = editOpenConcernCats.has(cat.id) || selectedSymptoms.size > 0;
+
+        const symptomsHtml = SYMPTOM_OPTIONS.map(sym => {
+          const isSel = selectedSymptoms.has(sym);
+          return `<button type="button" class="symptom-chip ${isSel ? 'selected' : ''}" onclick="toggleEditSymptom('${cat.id}', '${sym}')">${sym}</button>`;
+        }).join('');
+
+        return `
+          <div class="cat-row ${isSeen ? 'seen' : ''}">
+            <div class="cat-row-main">
+              <div class="cat-select-area" onclick="toggleEditCatSeen('${cat.id}')">
+                <div class="cat-check-circle">✓</div>
+                <span class="cat-name">${escapeHtml(cat.name)}</span>
+              </div>
+              <button type="button" class="concern-toggle-btn ${isDrawerOpen ? 'active' : ''}" onclick="toggleEditConcernDrawer('${cat.id}')">
+                🩺 気になる${selectedSymptoms.size ? ` (${selectedSymptoms.size})` : ''}
+              </button>
+            </div>
+            <div class="symptom-drawer ${isDrawerOpen ? 'open' : ''}">
+              <div class="symptom-grid">${symptomsHtml}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleEditCatSeen(catId) {
+      if (editSeenCats.has(catId)) editSeenCats.delete(catId);
+      else editSeenCats.add(catId);
+      renderEditCats();
+    }
+
+    function toggleEditConcernDrawer(catId) {
+      if (editOpenConcernCats.has(catId)) {
+        editOpenConcernCats.delete(catId);
+        delete editHealthConcerns[catId];
+      } else {
+        editOpenConcernCats.add(catId);
+        if (!editHealthConcerns[catId]) editHealthConcerns[catId] = new Set();
+        editSeenCats.add(catId);
+      }
+      renderEditCats();
+    }
+
+    function toggleEditSymptom(catId, symptom) {
+      if (!editHealthConcerns[catId]) editHealthConcerns[catId] = new Set();
+      if (editHealthConcerns[catId].has(symptom)) {
+        editHealthConcerns[catId].delete(symptom);
+      } else {
+        editHealthConcerns[catId].add(symptom);
+        editSeenCats.add(catId);
+      }
+      renderEditCats();
+    }
+
+    function closeEditModal() {
+      document.getElementById('editModal').style.display = 'none';
+      currentEditSession = null;
+    }
+
+    async function submitEdit() {
+      if (!currentEditSession) return;
+      const btn = document.getElementById('editSubmitBtn');
+      btn.disabled = true;
+      btn.innerText = '更新中...';
+
+      const editFeedingVal = document.getElementById('editFeedingDateTime').value;
+      const feedingIsoDate = localInputToJstIso(editFeedingVal) || currentEditSession.feedingIsoDate;
+
+      const areasData = masterAreas.map(area => {
+        const existing = (currentEditSession.areas || []).find(a => a.areaId === area.id);
+        return {
+          pageId: existing ? existing.pageId : null,
+          areaId: area.id,
+          areaName: area.name,
+          leftover: editAreaLeftovers[area.id] || '未確認'
+        };
+      });
+
+      const healthPayload = {};
+      Object.entries(editHealthConcerns).forEach(([catId, symSet]) => {
+        if (symSet && symSet.size > 0) {
+          healthPayload[catId] = Array.from(symSet);
+        }
+      });
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'edit',
+            userName: currentEditSession.user,
+            sessionId: currentEditSession.sessionId,
+            reportIsoDate: currentEditSession.reportIsoDate,
+            feedingIsoDate: feedingIsoDate,
+            areasData: areasData,
+            checkedCatIds: Array.from(editSeenCats),
+            healthConcerns: healthPayload,
+            oldHealthPageIds: currentEditSession.healthPageIds || [],
+            noteText: document.getElementById('editNote').value.trim()
+          })
+        });
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || '編集失敗');
+        alert('✏️ 編集を保存しました。');
+        closeEditModal();
+        await loadMasterAndLogs();
+      } catch (err) {
+        alert('❌ 編集エラー: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = '💾 保存';
+      }
     }
 
     async function deleteLog(pageIds, healthPageIds) {
