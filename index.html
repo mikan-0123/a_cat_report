@@ -303,17 +303,6 @@
 
     /* 日時＆備考 */
     .datetime-row { display: flex; gap: 8px; align-items: center; }
-    .now-btn {
-      padding: 10px 12px;
-      background: #eef2f5;
-      border: 1px solid #cfd8dc;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      font-weight: bold;
-      color: #37474f;
-      cursor: pointer;
-      white-space: nowrap;
-    }
     .time-hint { font-size: 0.78rem; color: var(--primary); margin-top: 5px; display: none; }
     input[type="datetime-local"], textarea {
       width: 100%;
@@ -580,7 +569,7 @@
     <div class="card">
       <div class="card-title">
         <span>📢 知らせたいこと</span>
-        <span class="sub-hint">あったときだけ選択</span>
+        <span class="sub-hint">（あったときだけ・詳細は備考へ）</span>
       </div>
       <div class="cleaning-grid" id="alertsToShareGroup"></div>
     </div>
@@ -599,7 +588,6 @@
       </div>
       <div class="datetime-row">
         <input type="datetime-local" id="feedingDateTimeInput" onchange="onFeedingTimeManualChange()">
-        <button type="button" class="now-btn" onclick="setQuickFeedingTime(0)">現在時刻</button>
       </div>
       <div id="feedingTimeHint" class="time-hint"></div>
     </div>
@@ -655,7 +643,7 @@
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbwtqtFA-YOWJ5wEEaKKIsQAhXdAXMiYmVPtmRWd3-JKG0FMEoIt4h9TcDpHl4IGjB95Wg/exec';
 
     const LEFTOVER_OPTIONS = ['未確認', 'なし', '少し', '多い'];
-    const CLEANING_OPTIONS = ['トイレ掃除', '食器と食べ残しの片付け', '周辺の清掃'];
+    const CLEANING_OPTIONS = ['トイレ掃除', '食器の片付け', '周辺の清掃'];
     const UNKNOWN_CAT_OPTIONS = [
       { value: 0, label: '0' },
       { value: 1, label: '1' },
@@ -746,7 +734,7 @@
           if (typeof areaVisited[a.id] !== 'boolean') {
             areaVisited[a.id] = false;
           }
-          if (!areaLeftovers[a.id]) areaLeftovers[a.id] = '未確認';
+          if (!areaLeftovers[a.id]) areaLeftovers[a.id] = 'なし';
           if (!areaCleanings[a.id]) areaCleanings[a.id] = new Set();
         });
 
@@ -912,7 +900,7 @@
         const icon = area.name.includes('教育') ? '🏫' : (area.name.includes('デッキ') ? '🏡' : '📍');
         const combinedSrc = areaPhotosBase64[area.id] || '';
         const count = areaPhotoCounts[area.id] || 0;
-        const currentLeftover = areaLeftovers[area.id] || '未確認';
+        const currentLeftover = areaLeftovers[area.id] || 'なし';
         const currentCleanings = areaCleanings[area.id] || new Set();
 
         const pillsHtml = LEFTOVER_OPTIONS.map(opt => {
@@ -1217,7 +1205,7 @@
           const visited = !!areaVisited[area.id];
           areasPayload[area.id] = {
             visited: visited,
-            leftover: visited ? (areaLeftovers[area.id] || '未確認') : '未確認',
+            leftover: visited ? (areaLeftovers[area.id] || 'なし') : 'なし',
             cleaning: visited ? Array.from(areaCleanings[area.id] || []) : [],
             photoBase64: visited ? (areaPhotosBase64[area.id] || '') : ''
           };
@@ -1272,7 +1260,7 @@
             .map(a => {
               const cleans = Array.from(areaCleanings[a.id] || []);
               const cleanStr = cleans.length > 0 ? ` / 清掃: ${cleans.join('・')}` : '';
-              return `📍 ${a.name} 食べ残し: ${areaLeftovers[a.id] || '未確認'}${cleanStr}`;
+              return `📍 ${a.name} 食べ残し: ${areaLeftovers[a.id] || 'なし'}${cleanStr}`;
             });
 
           const unknownLabel = unknownCatCount >= 3 ? '3以上' : String(unknownCatCount);
@@ -1310,7 +1298,7 @@
           areaVisited[a.id] = false;
           delete areaPhotosBase64[a.id];
           delete areaPhotoCounts[a.id];
-          areaLeftovers[a.id] = '未確認';
+          areaLeftovers[a.id] = 'なし';
           areaCleanings[a.id] = new Set();
         });
         seenCats.clear();
@@ -1447,7 +1435,7 @@
       masterAreas.forEach(a => {
         const existing = (session.areas || []).find(item => item.areaId === a.id);
         editAreaVisited[a.id] = !!existing;
-        editAreaLeftovers[a.id] = existing ? (existing.leftover || '未確認') : '未確認';
+        editAreaLeftovers[a.id] = existing ? (existing.leftover || 'なし') : 'なし';
         editAreaCleanings[a.id] = new Set(existing && Array.isArray(existing.cleaning) ? existing.cleaning : []);
       });
 
@@ -1480,7 +1468,7 @@
       const container = document.getElementById('editDynamicAreasContainer');
       container.innerHTML = masterAreas.map(area => {
         const isVisited = !!editAreaVisited[area.id];
-        const cur = editAreaLeftovers[area.id] || '未確認';
+        const cur = editAreaLeftovers[area.id] || 'なし';
         const curClean = editAreaCleanings[area.id] || new Set();
 
         const pillsHtml = LEFTOVER_OPTIONS.map(opt => {
@@ -1649,7 +1637,7 @@
           areaId: area.id,
           areaName: area.name,
           visited: !!editAreaVisited[area.id],
-          leftover: editAreaLeftovers[area.id] || '未確認',
+          leftover: editAreaLeftovers[area.id] || 'なし',
           cleaning: Array.from(editAreaCleanings[area.id] || [])
         };
       });
