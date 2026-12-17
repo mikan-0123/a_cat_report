@@ -71,7 +71,6 @@
     }
     .sub-hint { font-size: 0.78rem; color: #666; font-weight: normal; }
 
-    /* トグルスイッチ（見回った場所） */
     .switch-wrap {
       display: flex;
       align-items: center;
@@ -97,7 +96,6 @@
 
     .area-body { margin-top: 12px; }
 
-    /* ワンタップ複数枚写真選択ボタン＆結合プレビュー */
     .photo-picker-btn {
       display: flex;
       align-items: center;
@@ -143,7 +141,6 @@
     }
     .collage-hint { font-size: 0.75rem; color: #777; margin-top: 4px; }
 
-    /* 食べ残し4択ピル＆清掃チップ＆知らせたいこと */
     .leftover-label {
       font-size: 0.85rem;
       font-weight: bold;
@@ -205,7 +202,6 @@
       color: #e65100;
     }
 
-    /* 統一された「会えた猫」リスト */
     .cat-row {
       border: 1.5px solid var(--border);
       border-radius: 10px;
@@ -301,7 +297,6 @@
       font-weight: bold;
     }
 
-    /* 日時＆備考 */
     .datetime-row { display: flex; gap: 8px; align-items: center; }
     .time-hint { font-size: 0.78rem; color: var(--primary); margin-top: 5px; display: none; }
     input[type="datetime-local"], textarea {
@@ -330,7 +325,6 @@
     }
     .submit-btn:disabled { background: #aaa; box-shadow: none; cursor: not-allowed; }
 
-    /* セクション区切り＆直近の活動記録 */
     .section-divider { margin: 32px 0 16px 0; text-align: center; position: relative; }
     .section-divider::before {
       content: "";
@@ -434,7 +428,6 @@
       font-weight: bold;
     }
 
-    /* 履歴内の折りたたみ式体調ボタン */
     .health-toggle-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
     .health-pill-btn {
       font-size: 0.76rem;
@@ -480,7 +473,6 @@
       border-radius: 0 6px 6px 0;
     }
 
-    /* モーダル */
     .modal {
       display: none;
       position: fixed;
@@ -540,12 +532,10 @@
       <span class="reporter-name" id="userNameDisplay">取得中...</span>
     </div>
 
-    <!-- 1. 動的エリアカード（B: 見回ったスイッチ + 写真・食べ残し・清掃/片付け） -->
     <div id="dynamicAreasContainer">
       <div class="loading">⏳ エリア・猫マスタを読み込み中...</div>
     </div>
 
-    <!-- 2. 統一された「会えた猫」＋「体調が気になる」（32×32サムネ付き） -->
     <div class="card">
       <div class="card-title">
         <span>🐱 会えた猫・体調チェック</span>
@@ -556,7 +546,6 @@
       </div>
     </div>
 
-    <!-- 3. 見慣れない猫（E） -->
     <div class="card">
       <div class="card-title">
         <span>❓ 見慣れない猫</span>
@@ -565,7 +554,6 @@
       <div class="pill-group" id="unknownCatGroup"></div>
     </div>
 
-    <!-- 4. 知らせたいこと（H） -->
     <div class="card">
       <div class="card-title">
         <span>📢 知らせたいこと</span>
@@ -574,7 +562,6 @@
       <div class="cleaning-grid" id="alertsToShareGroup"></div>
     </div>
 
-    <!-- 5. 餌やり日時（A: クイックボタン + 内蔵EXIF解析） -->
     <div class="card">
       <div class="card-title">
         <span>🕒 餌やり日時</span>
@@ -592,7 +579,6 @@
       <div id="feedingTimeHint" class="time-hint"></div>
     </div>
 
-    <!-- 6. 備考 -->
     <div class="card">
       <div class="card-title">
         <span>📝 備考</span>
@@ -611,12 +597,10 @@
     <div id="logsContainer"></div>
   </div>
 
-  <!-- 画像拡大モーダル -->
   <div id="imageModal" class="modal" onclick="closeModal()">
     <img id="modalImg" src="" alt="拡大写真">
   </div>
 
-  <!-- 編集モーダル -->
   <div id="editModal" class="modal">
     <div class="edit-modal-content">
       <div class="edit-modal-header">✏️ 報告の編集</div>
@@ -641,6 +625,7 @@
   <script>
     const LIFF_ID = '2013161065-dPTyrtkE';
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbwtqtFA-YOWJ5wEEaKKIsQAhXdAXMiYmVPtmRWd3-JKG0FMEoIt4h9TcDpHl4IGjB95Wg/exec';
+    const MASTER_CACHE_KEY = 'cat_master_cache_v2';
 
     const LEFTOVER_OPTIONS = ['未確認', 'なし', '少し', '多い'];
     const CLEANING_OPTIONS = ['トイレ掃除', '食器の片付け', '周辺の清掃'];
@@ -670,11 +655,11 @@
     let recentLogs = [];
     let activeHealthAlerts = {};
 
-    const areaVisited = {};      // { [areaId]: boolean }
+    const areaVisited = {};
     const areaPhotosBase64 = {};
     const areaPhotoCounts = {};
     const areaLeftovers = {};
-    const areaCleanings = {};    // { [areaId]: Set<string> }
+    const areaCleanings = {};
     const seenCats = new Set();
     const healthConcerns = {};
     const openConcernCats = new Set();
@@ -682,7 +667,6 @@
     const alertsToShare = new Set();
     let feedingTimeManuallySet = false;
 
-    // 編集モーダル用の状態
     let currentEditSession = null;
     let editAreaVisited = {};
     let editAreaLeftovers = {};
@@ -693,12 +677,46 @@
     let editUnknownCatCount = 0;
     let editAlertsToShare = new Set();
 
-    // 並列起動：LIFF初期化とGASデータ取得を同時実行
+    // ==================== 0ms高速起動（localStorage → 並列fetch） ====================
     window.addEventListener('DOMContentLoaded', () => {
       renderUnknownCatPills();
       renderAlertsToShareChips();
-      Promise.allSettled([initLiff(), loadMasterAndLogs()]);
+
+      // Step 0: localStorageに前回マスタがあれば即座に描画
+      hydrateMasterFromLocalStorage();
+
+      // Step 1: LIFF初期化・マスタ更新・履歴取得をすべて並列実行
+      Promise.allSettled([
+        initLiff(),
+        loadMaster(),
+        loadLogs()
+      ]);
     });
+
+    function initAreaStateDefaults(areas) {
+      areas.forEach(a => {
+        if (typeof areaVisited[a.id] !== 'boolean') areaVisited[a.id] = false;
+        if (!areaLeftovers[a.id]) areaLeftovers[a.id] = 'なし';
+        if (!areaCleanings[a.id]) areaCleanings[a.id] = new Set();
+      });
+    }
+
+    function hydrateMasterFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(MASTER_CACHE_KEY);
+        if (!raw) return;
+        const cached = JSON.parse(raw);
+        if (!Array.isArray(cached.areas) || !Array.isArray(cached.cats)) return;
+        masterAreas = cached.areas;
+        masterCats = cached.cats;
+        initAreaStateDefaults(masterAreas);
+        renderAreas();
+        renderUnifiedCats();
+        document.getElementById('submitBtn').disabled = false;
+      } catch (e) {
+        console.warn('localStorageキャッシュ読込スキップ:', e);
+      }
+    }
 
     async function initLiff() {
       const displayEl = document.getElementById('userNameDisplay');
@@ -717,33 +735,50 @@
       if (recentLogs.length > 0) renderLogs();
     }
 
-    async function loadMasterAndLogs() {
-      const logsLoading = document.getElementById('logsLoading');
-      logsLoading.style.display = 'block';
+    async function loadMaster() {
       try {
-        const res = await fetch(`${GAS_URL}?t=${Date.now()}`);
+        const res = await fetch(`${GAS_URL}?mode=master&t=${Date.now()}`);
         const data = await res.json();
-        if (!data.success) throw new Error(data.error || '取得エラー');
+        if (!data.success) throw new Error(data.error || 'マスタ取得エラー');
 
         masterAreas = data.areas || [];
         masterCats = data.cats || [];
-        recentLogs = data.logs || [];
-        activeHealthAlerts = data.activeHealthAlerts || {};
+        initAreaStateDefaults(masterAreas);
 
-        masterAreas.forEach(a => {
-          if (typeof areaVisited[a.id] !== 'boolean') {
-            areaVisited[a.id] = false;
-          }
-          if (!areaLeftovers[a.id]) areaLeftovers[a.id] = 'なし';
-          if (!areaCleanings[a.id]) areaCleanings[a.id] = new Set();
-        });
+        try {
+          localStorage.setItem(MASTER_CACHE_KEY, JSON.stringify({
+            areas: masterAreas,
+            cats: masterCats,
+            savedAt: Date.now()
+          }));
+        } catch (e) {}
 
         renderAreas();
         renderUnifiedCats();
-        renderLogs();
         document.getElementById('submitBtn').disabled = false;
       } catch (err) {
-        logsLoading.innerText = '❌ データの読み込みに失敗しました: ' + err.message;
+        if (!masterAreas.length) {
+          document.getElementById('dynamicAreasContainer').innerHTML =
+            `<div class="card">❌ マスタの読み込みに失敗しました: ${escapeHtml(err.message)}</div>`;
+        }
+      }
+    }
+
+    async function loadLogs() {
+      const logsLoading = document.getElementById('logsLoading');
+      logsLoading.style.display = 'block';
+      try {
+        const res = await fetch(`${GAS_URL}?mode=logs&t=${Date.now()}`);
+        const data = await res.json();
+        if (!data.success) throw new Error(data.error || '履歴取得エラー');
+
+        recentLogs = data.logs || [];
+        activeHealthAlerts = data.activeHealthAlerts || {};
+
+        if (masterCats.length > 0) renderUnifiedCats();
+        renderLogs();
+      } catch (err) {
+        logsLoading.innerText = '❌ 履歴の読み込みに失敗しました: ' + err.message;
       }
     }
 
@@ -887,7 +922,7 @@
       document.getElementById('imageModal').style.display = 'none';
     }
 
-    // ==================== 1. エリアカード描画（B: 見回ったスイッチ + 写真・食べ残し・清掃） ====================
+    // ==================== 1. エリアカード描画 ====================
     function renderAreas() {
       const container = document.getElementById('dynamicAreasContainer');
       if (!masterAreas.length) {
@@ -1088,7 +1123,7 @@
       return canvas.toDataURL('image/jpeg', 0.75);
     }
 
-    // ==================== 2. 統一「会えた猫」＆体調チェック描画（サムネ付き） ====================
+    // ==================== 2. 統一「会えた猫」＆体調チェック描画 ====================
     function renderUnifiedCats() {
       const container = document.getElementById('unifiedCatsContainer');
       container.innerHTML = masterCats.map(cat => {
@@ -1190,7 +1225,7 @@
       renderAlertsToShareChips();
     }
 
-    // ==================== 4. 送信処理（Notion 3テーブル保存＋LINEチャット自動送信） ====================
+    // ==================== 4. 送信処理 ====================
     async function submitReport() {
       const btn = document.getElementById('submitBtn');
       btn.disabled = true;
@@ -1306,6 +1341,8 @@
         Object.keys(healthConcerns).forEach(k => delete healthConcerns[k]);
         unknownCatCount = 0;
         alertsToShare.clear();
+        renderAreas();
+        renderUnifiedCats();
         renderUnknownCatPills();
         renderAlertsToShareChips();
         document.getElementById('noteInput').value = '';
@@ -1314,7 +1351,7 @@
         document.getElementById('feedingTimeHint').style.display = 'none';
         feedingTimeManuallySet = false;
 
-        await loadMasterAndLogs();
+        await loadLogs();
       } catch (err) {
         alert('❌ 送信エラー: ' + err.message);
       } finally {
@@ -1323,7 +1360,7 @@
       }
     }
 
-    // ==================== 5. 履歴表示（編集・削除＋猫ごとの折りたたみ体調ボタン） ====================
+    // ==================== 5. 履歴表示 ====================
     function toggleLogHealthDetail(detailId) {
       const el = document.getElementById(detailId);
       if (el) el.classList.toggle('open');
@@ -1672,7 +1709,7 @@
         if (!data.success) throw new Error(data.error || '編集失敗');
         alert('✏️ 編集を保存しました。');
         closeEditModal();
-        await loadMasterAndLogs();
+        await loadLogs();
       } catch (err) {
         alert('❌ 編集エラー: ' + err.message);
       } finally {
@@ -1696,7 +1733,7 @@
         const data = await res.json();
         if (!data.success) throw new Error(data.error || '削除失敗');
         alert('🗑️ 報告を消去しました。');
-        await loadMasterAndLogs();
+        await loadLogs();
       } catch (err) {
         alert('❌ 削除エラー: ' + err.message);
       }
