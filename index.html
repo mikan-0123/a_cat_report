@@ -247,6 +247,11 @@
       border: 1px solid #e0e0e0;
       cursor: zoom-in;
     }
+    .cat-thumb-placeholder {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+    }
     .cat-row.seen .cat-check-circle { background: var(--orange); border-color: var(--orange); color: #fff; }
     .cat-name-wrap { display: flex; flex-direction: column; gap: 2px; }
     .cat-name { font-size: 0.95rem; font-weight: bold; }
@@ -1204,7 +1209,7 @@
       return canvas.toDataURL('image/jpeg', 0.75);
     }
 
-    // ==================== 2. 統一「会えた猫」＆体調チェック描画（サムネ右端配置） ====================
+    // ==================== 2. 統一「会えた猫」＆体調チェック描画（サムネ右端＆プレースホルダー） ====================
     function renderUnifiedCats() {
       const container = document.getElementById('unifiedCatsContainer');
       container.innerHTML = masterCats.map(cat => {
@@ -1214,8 +1219,8 @@
         const prevAlert = activeHealthAlerts[cat.name];
 
         const thumbHtml = cat.photo
-          ? `<img class="cat-thumb" src="${escapeHtml(cat.photo)}" loading="lazy" alt="${escapeHtml(cat.name)}" onclick="openCatDetailModal(event, '${cat.id}')" onerror="this.style.display='none'">`
-          : '';
+          ? `<img class="cat-thumb" src="${escapeHtml(cat.photo)}" loading="lazy" alt="${escapeHtml(cat.name)}" onclick="openCatDetailModal(event, '${cat.id}')" onerror="this.style.visibility='hidden'">`
+          : `<div class="cat-thumb-placeholder"></div>`;
 
         const prevBadgeHtml = prevAlert
           ? `<span class="prev-alert-badge">前回: ${escapeHtml(prevAlert.symptoms.join('・'))} (${escapeHtml(prevAlert.date)})</span>`
@@ -1677,8 +1682,8 @@
         const isDrawerOpen = editOpenConcernCats.has(cat.id) || selectedSymptoms.size > 0;
 
         const thumbHtml = cat.photo
-          ? `<img class="cat-thumb" src="${escapeHtml(cat.photo)}" loading="lazy" alt="${escapeHtml(cat.name)}" onclick="openCatDetailModal(event, '${cat.id}')" onerror="this.style.display='none'">`
-          : '';
+          ? `<img class="cat-thumb" src="${escapeHtml(cat.photo)}" loading="lazy" alt="${escapeHtml(cat.name)}" onclick="openCatDetailModal(event, '${cat.id}')" onerror="this.style.visibility='hidden'">`
+          : `<div class="cat-thumb-placeholder"></div>`;
 
         const symptomsHtml = SYMPTOM_OPTIONS.map(sym => {
           const isSel = selectedSymptoms.has(sym);
