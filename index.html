@@ -245,6 +245,7 @@
       flex-shrink: 0;
       background: #eee;
       border: 1px solid #e0e0e0;
+      cursor: zoom-in;
     }
     .cat-row.seen .cat-check-circle { background: var(--orange); border-color: var(--orange); color: #fff; }
     .cat-name-wrap { display: flex; flex-direction: column; gap: 2px; }
@@ -485,6 +486,53 @@
     }
     .modal img { max-width: 92%; max-height: 88%; border-radius: 8px; }
 
+    /* 猫個体プレビュー（拡大写真＋特徴）モーダル */
+    .cat-modal-content {
+      background: var(--card);
+      width: 90%;
+      max-width: 360px;
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+    .cat-modal-img {
+      width: 100%;
+      max-height: 300px;
+      object-fit: contain;
+      border-radius: 10px;
+      background: #f0f0f0;
+      margin-bottom: 12px;
+    }
+    .cat-modal-name {
+      font-size: 1.15rem;
+      font-weight: bold;
+      color: #111;
+      margin-bottom: 8px;
+    }
+    .cat-modal-feature {
+      font-size: 0.9rem;
+      color: #444;
+      background: #f7f9fb;
+      border-radius: 8px;
+      padding: 10px 12px;
+      text-align: left;
+      white-space: pre-wrap;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    .cat-modal-close {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
     .edit-modal-content {
       background: var(--card);
       width: 92%;
@@ -599,6 +647,16 @@
 
   <div id="imageModal" class="modal" onclick="closeModal()">
     <img id="modalImg" src="" alt="拡大写真">
+  </div>
+
+  <!-- 猫個体プレビュー（拡大写真＋特徴）モーダル -->
+  <div id="catDetailModal" class="modal" onclick="closeCatDetailModal()">
+    <div class="cat-modal-content" onclick="event.stopPropagation()">
+      <img id="catModalImg" class="cat-modal-img" src="" alt="猫の写真">
+      <div id="catModalName" class="cat-modal-name"></div>
+      <div id="catModalFeature" class="cat-modal-feature"></div>
+      <button type="button" class="cat-modal-close" onclick="closeCatDetailModal()">閉じる</button>
+    </div>
   </div>
 
   <div id="editModal" class="modal">
@@ -922,6 +980,29 @@
       document.getElementById('imageModal').style.display = 'none';
     }
 
+    function openCatDetailModal(event, catId) {
+      if (event) event.stopPropagation();
+      const cat = masterCats.find(c => c.id === catId);
+      if (!cat) return;
+
+      const imgEl = document.getElementById('catModalImg');
+      if (cat.photo) {
+        imgEl.src = cat.photo;
+        imgEl.style.display = 'block';
+      } else {
+        imgEl.style.display = 'none';
+      }
+
+      document.getElementById('catModalName').innerText = cat.name;
+      document.getElementById('catModalFeature').innerText =
+        cat.feature ? `特徴: ${cat.feature}` : '特徴: 未登録';
+      document.getElementById('catDetailModal').style.display = 'flex';
+    }
+
+    function closeCatDetailModal() {
+      document.getElementById('catDetailModal').style.display = 'none';
+    }
+
     // ==================== 1. エリアカード描画 ====================
     function renderAreas() {
       const container = document.getElementById('dynamicAreasContainer');
@@ -1133,7 +1214,7 @@
         const prevAlert = activeHealthAlerts[cat.name];
 
         const thumbHtml = cat.photo
-          ? `<img class="cat-thumb" src="${escapeHtml(cat.photo)}" loading="lazy" alt="${escapeHtml(cat.name)}" onerror="this.style.display='none'">`
+          ? `<img class="cat-thumb" src="${escapeHtml(cat.photo)}" loading="lazy" alt="${escapeHtml(cat.name)}" onclick="openCatDetailModal(event, '${cat.id}')" onerror="this.style.display='none'">`
           : '';
 
         const prevBadgeHtml = prevAlert
@@ -1596,7 +1677,7 @@
         const isDrawerOpen = editOpenConcernCats.has(cat.id) || selectedSymptoms.size > 0;
 
         const thumbHtml = cat.photo
-          ? `<img class="cat-thumb" src="${escapeHtml(cat.photo)}" loading="lazy" alt="${escapeHtml(cat.name)}" onerror="this.style.display='none'">`
+          ? `<img class="cat-thumb" src="${escapeHtml(cat.photo)}" loading="lazy" alt="${escapeHtml(cat.name)}" onclick="openCatDetailModal(event, '${cat.id}')" onerror="this.style.display='none'">`
           : '';
 
         const symptomsHtml = SYMPTOM_OPTIONS.map(sym => {
