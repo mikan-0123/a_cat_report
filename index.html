@@ -1204,7 +1204,7 @@
       return canvas.toDataURL('image/jpeg', 0.75);
     }
 
-    // ==================== 2. 統一「会えた猫」＆体調チェック描画 ====================
+    // ==================== 2. 統一「会えた猫」＆体調チェック描画（サムネ右端配置） ====================
     function renderUnifiedCats() {
       const container = document.getElementById('unifiedCatsContainer');
       container.innerHTML = masterCats.map(cat => {
@@ -1231,7 +1231,6 @@
             <div class="cat-row-main">
               <div class="cat-select-area" onclick="toggleCatSeen('${cat.id}')">
                 <div class="cat-check-circle">✓</div>
-                ${thumbHtml}
                 <div class="cat-name-wrap">
                   <span class="cat-name">${escapeHtml(cat.name)}</span>
                   ${prevBadgeHtml}
@@ -1240,6 +1239,7 @@
               <button type="button" class="concern-toggle-btn ${isDrawerOpen ? 'active' : ''}" onclick="toggleConcernDrawer('${cat.id}')">
                 🩺 気になる${selectedSymptoms.size ? ` (${selectedSymptoms.size})` : ''}
               </button>
+              ${thumbHtml}
             </div>
             <div class="symptom-drawer ${isDrawerOpen ? 'open' : ''}">
               <div class="symptom-grid">${symptomsHtml}</div>
@@ -1690,12 +1690,12 @@
             <div class="cat-row-main">
               <div class="cat-select-area" onclick="toggleEditCatSeen('${cat.id}')">
                 <div class="cat-check-circle">✓</div>
-                ${thumbHtml}
                 <span class="cat-name">${escapeHtml(cat.name)}</span>
               </div>
               <button type="button" class="concern-toggle-btn ${isDrawerOpen ? 'active' : ''}" onclick="toggleEditConcernDrawer('${cat.id}')">
                 🩺 気になる${selectedSymptoms.size ? ` (${selectedSymptoms.size})` : ''}
               </button>
+              ${thumbHtml}
             </div>
             <div class="symptom-drawer ${isDrawerOpen ? 'open' : ''}">
               <div class="symptom-grid">${symptomsHtml}</div>
